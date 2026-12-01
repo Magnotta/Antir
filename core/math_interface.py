@@ -22,7 +22,7 @@ def gather_sleep_context(player: Player) -> SleepContext:
 def gather_asleep_context(
     state: GameState, player: Player
 ) -> AsleepContext:
-    if not player.sleeping_since or not player.sleep_ref:
+    if not player.sleeping_since or not player.sleep_until:
         raise ValueError(
             f"Player {player.player_rec.id} is not sleeping!"
         )
@@ -32,7 +32,7 @@ def gather_asleep_context(
         anxiety=player.stats.get("anxiety"),
         heat=player.stats.get("heat"),
         sleeping_since=player.sleeping_since.tick,
-        sleep_until=player.sleep_ref.tick,
+        sleep_until=player.sleep_until.tick,
         sim_time=state.time.tick,
     )
 

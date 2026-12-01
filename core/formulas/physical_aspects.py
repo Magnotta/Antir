@@ -33,7 +33,7 @@ def aggregate_aspects(
         preset.skill_track
     ]
     tool_rules_dict = TOOL_MODALITY_RULES_DICT[
-        preset.tool_mode
+        preset.tool_modality
     ]
     aggregated = []
     for aspect in AspectVector.ASPECT_ORDER:

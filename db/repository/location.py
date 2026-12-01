@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 import pprint
 from core.world import LOCALITIES, SITES, PATHS, JUNCTIONS
 from db.models.player_location import PlayerLocation
-from db.models.world import (
+from db.models.location import (
     Locality,
     Path,
     Site,
@@ -342,8 +342,7 @@ class LocationRepository:
                     "description": site.description,
                     "locality_id": site.locality_id,
                     "path_id": site.path_id,
-                    "start": site.start,
-                    "end": site.end,
+                    "position_along_path": site.position_along_path,
                 }
             )
 

@@ -2,7 +2,7 @@ from collections import defaultdict
 from sqlalchemy.orm import Session
 from core.game_state import GameState
 from core.rules import Rule, RULES
-from core.events import Event
+from core.events.unsorted import Event
 from db.repository.event import EventRepository
 from systems.command_service.command_service import (
     CommandService,

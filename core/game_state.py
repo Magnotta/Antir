@@ -10,7 +10,8 @@ from db.repository.location import LocationRepository
 from db.repository.player import PlayerRepository
 from db.repository.global_var import GlobalVarRepository
 from db.repository.weather import WeatherRepository
-from db.models.world import Locality
+from db.repository.task import TaskRepository
+from db.models.location import Locality
 from db.models.player_record import PlayerRecord
 
 
@@ -40,6 +41,7 @@ class GameState:
         self.item_repo = ItemRepository(session)
         self.player_repo = PlayerRepository(session)
         self.loc_repo = LocationRepository(session)
+        self.task_repo = TaskRepository(session)
         player_recs = (
             session.query(PlayerRecord)
             .order_by(PlayerRecord.id)

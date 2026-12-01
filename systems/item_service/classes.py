@@ -92,10 +92,6 @@ class ToolName(str, Enum):
     BARREL = "barrel"
 
 
-class ToolModality(str, Enum):
-    CHOPPING = "chopping"
-
-
 @dataclass(frozen=True)
 class CoefficientRule:
     at_min: float  # multiplier when the driver is at its window minimum
@@ -105,10 +101,6 @@ class CoefficientRule:
     # <1: the effect holds up until the param is quite low, then falls
     # fast. >1: only near-maximum values give the full effect.
     exponent: float = 1.0
-
-    # Raw-unit window for the driver. Defaults to 0..ITEM_PARAM_MAXES.
-    low: int | None = None
-    high: int | None = None
 
     def __post_init__(self):
         if self.driver not in ItemParamName:
@@ -139,8 +131,6 @@ class CoefficientRule:
             "at_max": self.at_max,
             "driver": self.driver,
             "exponent": self.exponent,
-            "low": self.low,
-            "high": self.high,
         }
 
     @classmethod
@@ -150,6 +140,4 @@ class CoefficientRule:
             at_max=data["at_max"],
             driver=data["driver"],
             exponent=data["exponent"],
-            low=data["low"],
-            high=data["high"],
         )

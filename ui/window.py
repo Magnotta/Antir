@@ -9,6 +9,7 @@ from .tabs.home import HomeTab
 from .tabs.item import ItemTab
 from .tabs.player import PlayersTab
 from .tabs.loc import LocalityTab
+from .tabs.task import TaskTab
 from .dialogs.choice_answer import ChoiceDialog
 from .dialogs.task_spec_dialog import TaskSpecDialog
 from .widgets.summarizer_popup import SummarizerPopup
@@ -31,10 +32,15 @@ class Window(QMainWindow):
         self.loc_tab = LocalityTab(
             self.engine.state.loc_repo, self.engine.state
         )
+        self.task_tab = TaskTab(
+            self.engine.state.task_repo,
+            self.engine.state.item_repo,
+        )
         self.tabs.addTab(self.home_tab, "Home")
         self.tabs.addTab(self.item_tab, "Items")
         self.tabs.addTab(self.player_tab, "Players")
         self.tabs.addTab(self.loc_tab, "Locations")
+        self.tabs.addTab(self.task_tab, "Tasks")
         self.engine.signals.connect(
             SignalType.inventory, self.player_tab.refresh
         )

@@ -1,8 +1,14 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
+from systems.task_service.classes import AspectVector
+
+
+class Context:
+    def to_json(self) -> dict:
+        return asdict(self)
 
 
 @dataclass(frozen=True)
-class SleepContext:
+class SleepContext(Context):
     tiredness: int
     sleepyness: int
     anxiety: int
@@ -10,7 +16,7 @@ class SleepContext:
 
 
 @dataclass(frozen=True)
-class AsleepContext:
+class AsleepContext(Context):
     tiredness: int
     sleepyness: int
     anxiety: int
@@ -21,18 +27,18 @@ class AsleepContext:
 
 
 @dataclass(frozen=True)
-class ThirstContext:
+class ThirstContext(Context):
     sweat: int
 
 
 @dataclass(frozen=True)
-class PneumaContext:
+class PneumaContext(Context):
     hunger: int
     thirst: int
 
 
 @dataclass(frozen=True)
-class WeatherContext:
+class WeatherContext(Context):
     sim_time: int
     temperature: int
     wind_latent: int
@@ -40,7 +46,7 @@ class WeatherContext:
 
 
 @dataclass(frozen=True)
-class LightingContext:
+class LightingContext(Context):
     enclosure: float
     weather_sunlight: int
     active_sources: list[
@@ -49,28 +55,29 @@ class LightingContext:
 
 
 @dataclass(frozen=True)
-class SiteContext:
-    conditions: dict
-    light: LightingContext
+class SiteContext(Context):
+    path_conditions: dict
+    light: int
 
 
 @dataclass(frozen=True)
-class ToolContext:
+class ToolContext(Context):
     params: dict
     tool_name: str
     tool_exp: int
 
 
 @dataclass(frozen=True)
-class ParticipantContext:
+class ParticipantContext(Context):
     stats: dict
     attrs: dict
     skilltrack_exp: int
-    tool_ctx: ToolContext
+    tool_ctx: ToolContext | None
 
 
 @dataclass(frozen=True)
-class TaskContext:
+class TaskContext(Context):
     task_preset: str
     progress_frac: float
+    aspects: AspectVector
     site_context: SiteContext

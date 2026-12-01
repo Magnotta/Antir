@@ -20,14 +20,13 @@ transit along a path uses only the second. The two are never merged.
 
 from dataclasses import dataclass, field
 
-from db.models.world import (
+from db.models.location import (
     Path,
     PointCondition,
     SegmentCondition,
     Site,
 )
-
-POINT_CONDITION_TOLERANCE_M = 20
+from .defs import PATH_SITE_LENGTH
 
 
 # ---------------------------------------------------------------------------
@@ -69,10 +68,16 @@ def find_site_at_position(
     overlap and, ideally, tile the whole path with no gaps -- worth a
     separate content-validation pass rather than handling here.
     """
+    raise NotImplementedError
     for candidate in path.sites:  # already ordered by start
-        if candidate.start is None or candidate.end is None:
+        if candidate.position_along_path is None:
             continue
-        if candidate.start <= position < candidate.end:
+        if (
+            candidate.position_along_path - PATH_SITE_LENGTH
+            <= position
+            < candidate.position_along_path
+            + PATH_SITE_LENGTH
+        ):
             return candidate
     return None
 
@@ -171,8 +176,7 @@ def _point_conditions_near(
     return [
         c
         for c in path.point_conditions
-        if abs(c.position - position)
-        <= POINT_CONDITION_TOLERANCE_M
+        if abs(c.position - position) <= PATH_SITE_LENGTH
     ]
 
 

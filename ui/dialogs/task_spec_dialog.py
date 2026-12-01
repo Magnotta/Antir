@@ -43,14 +43,14 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 
 from systems.task_service.classes import (
-    TaskOutput,
     Technicality,
+    TaskPreset,
 )
 from systems.task_service.task_preset_repository import (
     load_presets,
     add_preset,
 )
-from db.models.task import TaskSpec
+from db.models.task import Task
 from ui.dialogs.task_preset_editor import (
     CreateTaskPresetDialog,
 )
@@ -320,7 +320,7 @@ class TaskSpecDialog(QDialog):
             return
         self.accept()
 
-    def _on_preset_selected(self, preset):
+    def _on_preset_selected(self, preset: TaskPreset):
         self._selected_preset = preset
         self.right.setEnabled(True)
 
@@ -332,7 +332,7 @@ class TaskSpecDialog(QDialog):
         self.preset_activity_label.setText(preset.activity)
 
         self.preset_tool_label.setText(
-            preset.tool_mode.value
+            preset.tool_modality.value
         )
 
         self.preset_metabolic_mult_label.setText(
@@ -416,39 +416,8 @@ class TaskSpecDialog(QDialog):
 
     # --- Build results -------------------------------------------------
 
-    def build_task_spec(self) -> TaskSpec:
-        output = None
-        mold = self.mold_picker.selected()
-        if mold is not None:
-            output = TaskOutput(
-                mold_id=mold.id,
-                quality_mapping=self.quality_mapping_edit.text().strip(),
-                quantity=self.quantity_spin.value(),
-            ).to_json()
-        if self._selected_preset is None:
-            raise (ValueError("No preset selected!"))
-
-        return TaskSpec(
-            task_preset=self._selected_preset.name,
-            total_workload=self.total_workload_spin.value(),
-            cooperation_profile=self.cooperation_combo.currentData(),
-            output=output,
-            workstation_id=(
-                self.workstation_spin.value()
-                if self.workstation_check.isChecked()
-                else None
-            ),
-            duration_override_ticks=(
-                self.duration_override_spin.value()
-                if self.duration_override_check.isChecked()
-                else None
-            ),
-            technicalities={
-                key: technicality.to_json()
-                for key, technicality in self._spec_technicalities.items()
-            },
-            notes=self.notes_edit.toPlainText() or None,
-        )
+    def build_task_spec(self) -> Task:
+        pass
 
     def build_assignments(self) -> dict[int, list[int]]:
         """participant_id -> equipped tool item ids.

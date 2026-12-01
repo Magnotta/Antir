@@ -16,7 +16,7 @@ import db.models.global_var as globals
 import db.models.player_body as body
 import db.models.player_record as player_rec
 import db.models.player_stat as player_stat
-import db.models.world as world
+import db.models.location as location
 from db.repository.location import LocationRepository
 
 
@@ -198,7 +198,7 @@ def init_world(session: Session) -> None:
     reimport as a hard reset? something else?) before that command sees
     real use, since right now it will duplicate everything.
     """
-    if session.query(world.Locality).count() > 0:
+    if session.query(location.Locality).count() > 0:
         return
 
     loc_repo = LocationRepository(session)

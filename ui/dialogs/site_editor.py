@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
 )
 
-from db.models.world import Locality, Path, Site
+from db.models.location import Locality, Path, Site
 from systems.location_service.site_preset_repository import (
     load_presets as load_site_presets,
 )
@@ -69,15 +69,12 @@ class SiteEditorDialog(QDialog):
         layout.addWidget(self.desc_edit)
 
         if self.path is not None:
-            layout.addWidget(QLabel("Start (m):"))
-            self.start_spin = QSpinBox()
-            self.start_spin.setRange(0, self.path.length_m)
-            layout.addWidget(self.start_spin)
-
             layout.addWidget(QLabel("End (m):"))
-            self.end_spin = QSpinBox()
-            self.end_spin.setRange(0, self.path.length_m)
-            layout.addWidget(self.end_spin)
+            self.position_spin = QSpinBox()
+            self.position_spin.setRange(
+                0, self.path.length_m
+            )
+            layout.addWidget(self.position_spin)
 
         btn_layout = QHBoxLayout()
         self.save_btn = QPushButton("Save")
@@ -99,8 +96,9 @@ class SiteEditorDialog(QDialog):
             self.preset_combo.setCurrentIndex(index)
         self.desc_edit.setText(self.site.description or "")
         if self.path is not None:
-            self.start_spin.setValue(self.site.start or 0)
-            self.end_spin.setValue(self.site.end or 0)
+            self.position_spin.setValue(
+                self.site.position_along_path or 0
+            )
 
     def _validate_and_accept(self):
         if self.preset_combo.currentText() == "":
@@ -109,17 +107,6 @@ class SiteEditorDialog(QDialog):
                 "No Presets Available",
                 "There are no site presets defined yet. Add one to "
                 "site_presets.py before creating a site.",
-            )
-            return
-        if (
-            self.path is not None
-            and self.start_spin.value()
-            > self.end_spin.value()
-        ):
-            QMessageBox.warning(
-                self,
-                "Invalid Interval",
-                "Start must be <= End.",
             )
             return
         self.accept()
@@ -133,6 +120,7 @@ class SiteEditorDialog(QDialog):
             data["locality"] = self.locality
         else:
             data["path"] = self.path
-            data["start"] = self.start_spin.value()
-            data["end"] = self.end_spin.value()
+            data["position_along_path"] = (
+                self.position_spin.value()
+            )
         return data

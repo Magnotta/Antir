@@ -41,6 +41,9 @@ class Site(Base):
     )
     start: Mapped[int | None]
     end: Mapped[int | None]
+    position_along_path: Mapped[int | None] = mapped_column(
+        Integer
+    )
 
 
 class Path(Base):

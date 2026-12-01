@@ -420,7 +420,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QGroupBox,
 )
-from db.models.world import Locality, Junction
+from db.models.location import Locality, Junction
 
 from ui.dialogs.junction_editor import JunctionEditorDialog
 

@@ -11,7 +11,7 @@ from sqlalchemy.orm import (
 )
 
 from db.models.base import Base
-from .world import Path, Site
+from .location import Path, Site
 
 
 class PlayerLocation(Base):

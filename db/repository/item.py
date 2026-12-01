@@ -211,3 +211,31 @@ class ItemRepository:
                     f"Param '{spec.param}' not implied by tags"
                 )
         return errors
+
+    def get_owned_tools(
+        self, owner_id: int, search: str | None = None
+    ) -> list[Item]:
+        """Extant items owned by `owner_id` whose original mold is a tool.
+
+        Two validations, expressed as SQL:
+        - Item.owner_id == owner_id          (owner match)
+        - original mold's tool_name IS NOT NULL  (is a tool)
+        """
+        stmt = (
+            select(Item)
+            .options(joinedload(Item.mold))
+            .where(Item.destroyed.is_(False))
+            .where(Item.owner_id == owner_id)
+            .where(
+                Item.original_mold_id.in_(
+                    select(Mold.id).where(
+                        Mold.tool_name.isnot(None)
+                    )
+                )
+            )
+        )
+        if search:
+            stmt = stmt.where(
+                Item.name.ilike(f"%{search}%")
+            )
+        return list(self.session.scalars(stmt).all())

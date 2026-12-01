@@ -2,7 +2,6 @@ from dataclasses import dataclass, asdict, fields
 from typing import Iterator, Mapping
 from enum import Enum
 from core.defs.player import PlayerAttribute
-from systems.item_service.classes import ToolModality
 
 
 class PhysicalAspect(str, Enum):
@@ -291,13 +290,56 @@ class SkillTrack(str, Enum):
     UNARMED_COMBAT = "unarmed_combat"
 
 
+class Aggregation(str, Enum):
+    INDEPENDENT = "independent"  # unaffected by cooperation
+    SUM = "sum"  # sum all participants' aspects
+    MIN = "min"  # weakest link
+    MAX = "max"  # best of the group
+    MEAN = "mean"  # take the mean of participants' aspects
+    PYTHAGOREAN = "pythagorean"  # sqrt(sum of squares): sub-linear sum
+
+
+@dataclass(frozen=True)
+class AggregationRules:
+    """One rule per aspect, all required so none is decided by accident."""
+
+    intensity: Aggregation
+    efficiency: Aggregation
+    quality: Aggregation
+    safety: Aggregation
+
+    __iter__ = None
+
+    def __getitem__(
+        self, aspect: PhysicalAspect
+    ) -> Aggregation:
+        return getattr(self, aspect.value)
+
+
 @dataclass(frozen=True)
 class CooperationProfile:
     key: str
     participants_min: int
     participants_max: int
-    coeffs: AspectVector
-    aggregation_rules: str
+    aggregation_rules: AggregationRules
+
+    def __post_init__(self):
+        if (
+            not 1
+            <= self.participants_min
+            <= self.participants_max
+        ):
+            raise ValueError(
+                "need 1 <= participants_min <= participants_max"
+            )
+
+
+class TaskStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    PAUSED = "paused"
+    FINISHING = "finishing"
+    FINISHED = "finished"
 
 
 @dataclass(frozen=True)
@@ -322,29 +364,8 @@ class TaskOutput:
         )
 
 
-class TaskItemRole(str, Enum):
-    TOOL = "tool"
-    GEAR = "protective_gear"
-    MATERIAL = "material"
-
-
-@dataclass(frozen=True)
-class TaskItem:
-    item_id: int
-    role: TaskItemRole
-
-    def to_json(self) -> dict:
-        return {
-            "item_id": self.item_id,
-            "role": self.role.value,
-        }
-
-    @classmethod
-    def from_json(cls, data: dict) -> "TaskItem":
-        return cls(
-            item_id=data["item_id"],
-            role=TaskItemRole(data["role"]),
-        )
+class ToolModality(str, Enum):
+    CHOPPING = "chopping"
 
 
 class Interruptibility(str, Enum):
@@ -378,8 +399,9 @@ class TaskPreset:
     name: str
     skill_track: SkillTrack
     activity: PhysicalActivityName
-    tool_mode: ToolModality
+    tool_modality: ToolModality
     metabolic_mult: float
+    cooperation_profile_key: str
     min_lighting: int
     technicalities: dict[str, Technicality]
     interruptibility: Interruptibility

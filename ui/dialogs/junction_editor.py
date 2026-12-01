@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
 )
 
-from db.models.world import Junction, Path
+from db.models.location import Junction, Path
 
 
 class JunctionEditorDialog(QDialog):

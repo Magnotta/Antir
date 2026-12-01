@@ -1,5 +1,9 @@
 from enum import IntEnum, auto
-from core.events import Event, StatEvent, WeatherEvent
+from core.events.unsorted import (
+    Event,
+    StatEvent,
+    WeatherEvent,
+)
 from core.math_interface import *
 from systems.signal_service.signal_service import (
     SignalType,

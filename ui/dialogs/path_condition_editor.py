@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QFormLayout,
 )
-from db.models.world import (
+from db.models.location import (
     PointCondition,
     SegmentCondition,
 )

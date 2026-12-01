@@ -12,7 +12,6 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from db.models.base import Base
-from systems.item_service.tools import ToolName
 
 
 class ItemParam(Base):
@@ -136,9 +135,7 @@ class Mold(Base):
     occupied_slots: Mapped[dict | None] = mapped_column(
         JSON
     )
-    tool_name: Mapped[ToolName | None] = mapped_column(
-        String
-    )
+    tool_name: Mapped[str | None] = mapped_column(String)
     param_specs: Mapped[list[ParamSpec]] = relationship(
         back_populates="mold", cascade="all, delete-orphan"
     )

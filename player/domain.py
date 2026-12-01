@@ -12,7 +12,8 @@ from core.defs.time import Time
 
 class PlayerProperty:
     SLEEPING_SINCE = "sleeping_since"
-    SLEEP_REF = "sleep_ref"
+    SLEEP_UNTIL = "sleep_until"
+    METABOLIC_MULT = "metabolic_mult"
 
 
 class Player:
@@ -65,14 +66,26 @@ class Player:
         ] = (value.tick if value else None)
 
     @property
-    def sleep_ref(self) -> Time | None:
+    def sleep_until(self) -> Time | None:
         raw = self.player_rec.properties.get(
-            PlayerProperty.SLEEP_REF
+            PlayerProperty.SLEEP_UNTIL
         )
         return Time(raw) if raw is not None else None
 
-    @sleep_ref.setter
-    def sleep_ref(self, value: Time | None):
+    @sleep_until.setter
+    def sleep_until(self, value: Time | None):
         self.player_rec.properties[
-            PlayerProperty.SLEEP_REF
+            PlayerProperty.SLEEP_UNTIL
         ] = (value.tick if value else None)
+
+    @property
+    def metabolic_mult(self) -> float:
+        return self.player_rec.properties.get(
+            PlayerProperty.METABOLIC_MULT
+        )
+
+    @metabolic_mult.setter
+    def metabolic_mult(self, value: float):
+        self.player_rec.properties[
+            PlayerProperty.METABOLIC_MULT
+        ] = value

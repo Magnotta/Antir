@@ -6,9 +6,9 @@ hand-editing while the app is running, the next save() overwrites
 this file.
 """
 
-from systems.item_service.classes import ToolModality
 from systems.task_service.classes import (
     PhysicalActivityName,
+    ToolModality,
     Interruptibility,
     SkillTrack,
     TaskPreset,
@@ -18,53 +18,24 @@ from systems.task_service.classes import (
 
 
 TASK_PRESETS_DICT: dict[str, TaskPreset] = {
-    'a': TaskPreset(
-        name='a',
+    'chop a tree': TaskPreset(
+        name='chop a tree',
         skill_track=SkillTrack.WOODCUTTING,
         activity=PhysicalActivityName.HEAVY_TOOL_SWING,
-        tool_mode=ToolModality.CHOPPING,
-        metabolic_mult=1.0,
-        min_lighting=0,
+        tool_modality=ToolModality.CHOPPING,
+        metabolic_mult=11.0,
+        cooperation_profile_key='chop_tree',
+        min_lighting=50,
         technicalities={
-            'a': Technicality(
-                key='a',
-                explanation='a',
-                trigger_handle='a',
+            'trunk strike': Technicality(
+                key='trunk strike',
+                explanation='trunk falls and hits something',
+                trigger_handle='trunk_strike',
                 trigger_policy=TriggerPolicy.ONCE,
                 trigger_time=100,
             ),
         },
         interruptibility=Interruptibility.FREE,
         notes='',
-    ),
-    'chop tree': TaskPreset(
-        name='chop tree',
-        skill_track=SkillTrack.WOODCUTTING,
-        activity=PhysicalActivityName.HEAVY_TOOL_SWING,
-        tool_mode=ToolModality.CHOPPING,
-        metabolic_mult=11.0,
-        min_lighting=1000,
-        technicalities={
-            'tree falls on something': Technicality(
-                key='tree falls on something',
-                explanation='tree falls in the wrong direction and the trunk ends up hitting something',
-                trigger_handle='badok',
-                trigger_policy=TriggerPolicy.ONCE,
-                trigger_time=99,
-            ),
-        },
-        interruptibility=Interruptibility.FREE,
-        notes='',
-    ),
-    'b': TaskPreset(
-        name='b',
-        skill_track=SkillTrack.WOODCUTTING,
-        activity=PhysicalActivityName.HEAVY_TOOL_SWING,
-        tool_mode=ToolModality.CHOPPING,
-        metabolic_mult=1.0,
-        min_lighting=0,
-        technicalities={},
-        interruptibility=Interruptibility.FREE,
-        notes='bosta',
     ),
 }

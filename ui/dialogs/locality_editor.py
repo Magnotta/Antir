@@ -302,7 +302,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
 )
 
-from db.models.world import Locality, Site
+from db.models.location import Locality, Site
 from ui.dialogs.site_editor import SiteEditorDialog
 
 

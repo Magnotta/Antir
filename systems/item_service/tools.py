@@ -1,11 +1,11 @@
 from systems.task_service.classes import (
     AspectVector,
     PhysicalAspect,
+    ToolModality,
 )
 from .classes import (
     ItemParamName,
     ToolName,
-    ToolModality,
     CoefficientRule,
 )
 

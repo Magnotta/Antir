@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from typing import Callable, Sequence
-import core.events as e
+import core.events.unsorted as e
 from ..signal_service.pending_decision import (
     DecisonType,
     PendingDecision,

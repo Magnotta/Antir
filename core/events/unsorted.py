@@ -246,7 +246,7 @@ class SleepEvent(Event):
             calculate_wakeupthresh_coeffs(player),
         )
         player.sleeping_since = state.time
-        player.sleep_ref = state.time + duration
+        player.sleep_until = state.time + duration
         return [
             WakeUpCheck(
                 state.time,
@@ -285,7 +285,7 @@ class SleepEvent(Event):
                 tag,
             ),
             WakeUpEvent(
-                player.sleep_ref,
+                player.sleep_until,
                 {
                     "target": player.player_rec.id,
                 },

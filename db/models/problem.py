@@ -42,25 +42,25 @@ class ProblemFiring(Base):
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True
     )
-    task_id: Mapped[int] = mapped_column(
-        ForeignKey("tasks.id"), nullable=False
-    )
-    participant_id: Mapped[int] = mapped_column(
-        ForeignKey("players.id"), nullable=False
-    )
     problem_kind: Mapped[str] = mapped_column(
         String, nullable=False
     )
     problem_key: Mapped[str] = mapped_column(
         String, nullable=False
     )
-    time_tick: Mapped[int] = mapped_column(
-        Integer, nullable=False
+    scope: Mapped[str] = mapped_column(
+        String, nullable=False
+    )
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id"), nullable=False
+    )
+    participant_id: Mapped[int] = mapped_column(
+        ForeignKey("players.id"), nullable=False
+    )
+    site_id: Mapped[int] = mapped_column(
+        ForeignKey("sites.id"), nullable=False
     )
     context_snapshot: Mapped[dict] = mapped_column(
         JSON, nullable=False
-    )
-    status: Mapped[str] = mapped_column(
-        String, nullable=False
     )
     notes: Mapped[str | None] = mapped_column(String)

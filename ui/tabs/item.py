@@ -19,6 +19,7 @@ from ..dialogs.slot_editor import OccupiedSlotsEditorDialog
 from ..dialogs.spawn_item import SpawnItemDialog
 from ..dialogs.mold_editor import MoldEditor
 from ..dialogs.item_editor import ItemEditorDialog
+from ..dialogs.tool_name import ToolNameDialog
 
 
 class ItemTab(QWidget):
@@ -72,6 +73,9 @@ class ItemTab(QWidget):
         self.del_mold_btn = QPushButton("Delete")
         self.del_mold_btn.clicked.connect(self.delete_mold)
         self.del_mold_btn.setEnabled(False)
+        self.set_tool_btn = QPushButton("Tool")
+        self.set_tool_btn.clicked.connect(self.on_set_tool)
+        self.set_tool_btn.setEnabled(False)
         self.edit_slots_btn = QPushButton("Slots")
         self.edit_slots_btn.clicked.connect(
             self.on_edit_occupied_slots
@@ -81,6 +85,7 @@ class ItemTab(QWidget):
         left_btn_layout.addWidget(self.edit_mold_btn)
         left_btn_layout.addWidget(self.del_mold_btn)
         left_btn_layout.addWidget(self.edit_slots_btn)
+        left_btn_layout.addWidget(self.set_tool_btn)
         left = QVBoxLayout()
         left.addWidget(self.search_mold)
         left.addWidget(self.mold_table)
@@ -156,22 +161,39 @@ class ItemTab(QWidget):
         self.refresh_molds()
 
     def on_edit_occupied_slots(self):
-        index = (
-            self.mold_table.selectionModel().selectedRows()[
-                0
-            ]
+        indexes = (
+            self.mold_table.selectionModel().selectedRows()
         )
-        mold = self.mold_table_model.molds[index.row()]
+        if not indexes:
+            self._warn("Select a mold first.")
+            return
+        mold = self.mold_table_model.molds[indexes[0].row()]
         if not mold:
-            QMessageBox.warning(
-                self, "No selection", "Select a mold first."
-            )
+            self._warn("Select a mold first.")
+            return
+        if not self._mold_has_tag(mold, "eq"):
+            self._warn("This mold has no 'eq' tag.")
             return
         dlg = OccupiedSlotsEditorDialog(
             mold, self.item_repo, self
         )
         if dlg.exec():
             self.item_repo.session.commit()
+
+    def on_set_tool(self):
+        indexes = (
+            self.mold_table.selectionModel().selectedRows()
+        )
+        if not indexes:
+            self._warn("Select a mold first.")
+            return
+        mold = self.mold_table_model.molds[indexes[0].row()]
+        if not self._mold_has_tag(mold, "to"):
+            self._warn("This mold has no 'to' tag.")
+            return
+        dlg = ToolNameDialog(mold, self.item_repo, self)
+        if dlg.exec():
+            self.refresh_molds()
 
     def refresh_molds(self, search: str | None = None):
         molds = self.item_repo.get_all_molds(search=search)
@@ -229,6 +251,14 @@ class ItemTab(QWidget):
             ]
         )
         mold = self.mold_table_model.molds[index.row()]
+        reason = self.mold_table_model._incomplete_reason(
+            mold
+        )
+        if reason:
+            self._warn(
+                f"Cannot spawn with this mold.\n\n{reason}"
+            )
+            return
         dlg = SpawnItemDialog(self.item_repo, mold, self)
         if dlg.exec():
             manual_params = dlg.get_manual_params()
@@ -337,6 +367,7 @@ class ItemTab(QWidget):
         self.spawn_item_btn.setEnabled(has_selection)
         self.edit_mold_btn.setEnabled(has_selection)
         self.del_mold_btn.setEnabled(has_selection)
+        self.set_tool_btn.setEnabled(has_selection)
 
     def on_item_selected(self):
         has_selection = bool(
@@ -344,3 +375,17 @@ class ItemTab(QWidget):
         )
         self.edit_item_btn.setEnabled(has_selection)
         self.destroy_item_btn.setEnabled(has_selection)
+
+    def _mold_has_tag(self, mold, tag: str) -> bool:
+        tags = [
+            t.strip() for t in (mold.tags or "").split(",")
+        ]
+        return tag in tags
+
+    def _warn(self, message: str):
+        QMessageBox.warning(
+            self,
+            "Not available",
+            message,
+            QMessageBox.StandardButton.Ok,
+        )

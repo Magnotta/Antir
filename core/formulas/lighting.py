@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from db.models.world import Site
+from db.models.location import Site
 
 
 @dataclass
