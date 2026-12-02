@@ -7,7 +7,7 @@ from db.models.item import ParamSpec
 
 
 class ParamSpecTableModel(QAbstractTableModel):
-    HEADERS = ["Param", "Base", "Variance"]
+    HEADERS = ["Param", "Base", "Variance", "Cap"]
 
     def __init__(self, specs: list[ParamSpec], parent=None):
         super().__init__(parent)
@@ -38,6 +38,7 @@ class ParamSpecTableModel(QAbstractTableModel):
                 spec.param,
                 spec.base,
                 spec.variance,
+                spec.cap,
             ][col]
 
         return None

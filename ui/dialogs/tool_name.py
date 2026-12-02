@@ -45,14 +45,13 @@ class ToolNameDialog(QDialog):
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.accepted.connect(self.on_accept)
+        buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-    def on_accept(self):
-        value = self.combo.currentData()
+    def apply(self):
+        """Stage the tool_name change. Called by the tab
+        inside a transaction — do NOT commit here."""
         self.item_repo.update_mold(
-            self.mold, tool_name=value
+            self.mold, tool_name=self.combo.currentData()
         )
-        self.item_repo.session.commit()
-        self.accept()

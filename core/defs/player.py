@@ -16,6 +16,7 @@ class PlayerAttribute(str, Enum):
     HOLISTIC_THOUGHT = "holistic_thought"
     EMOTIONAL_REGULATION = "emotional_regulation"
     EMOTIONAL_CAMOUFLAGE = "emotional_camouflage"
+    PERCEPTION = "perception"
 
 
 class PlayerStat(str, Enum):

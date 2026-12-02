@@ -29,7 +29,10 @@ def init_metadata():
     )
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(
-        bind=engine, autoflush=False, autocommit=False
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
     )
     session = scoped_session(session_factory)()
     return session

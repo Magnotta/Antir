@@ -28,10 +28,16 @@ class ParamSpecEditor(QDialog):
             0, ITEM_PARAM_MAXES[spec.param]
         )
         self.var_edit.setDecimals(0)
+        self.cap_edit = QDoubleSpinBox()
+        self.cap_edit.setRange(
+            0, ITEM_PARAM_MAXES[spec.param]
+        )
+        self.cap_edit.setDecimals(0)
         form = QFormLayout()
         form.addRow("Param", self.param_edit)
         form.addRow("Base", self.base_edit)
         form.addRow("Variance", self.var_edit)
+        form.addRow("Cap", self.cap_edit)
         btn_ok = QPushButton("OK")
         btn_ok.clicked.connect(self.accept)
         btn_cancel = QPushButton("Cancel")
@@ -47,10 +53,12 @@ class ParamSpecEditor(QDialog):
             self.param_edit.setText(spec.param)
             self.base_edit.setValue(spec.base)
             self.var_edit.setValue(spec.variance)
+            self.cap_edit.setValue(spec.cap)
 
     def get_data(self):
         return dict(
             param=self.param_edit.text().strip(),
             base=self.base_edit.value(),
             variance=self.var_edit.value(),
+            cap=self.cap_edit.value(),
         )

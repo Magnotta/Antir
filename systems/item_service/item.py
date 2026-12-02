@@ -214,19 +214,28 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 500,
             "variance": 100,
+            "cap": 500,
         },
     },
     {
         "param_name": ItemParamName.QUALITY.value,
         "param_range": 4,
         "param_mode": "manual",
-        "default_distribution": {"base": 1, "variance": 1},
+        "default_distribution": {
+            "base": 1,
+            "variance": 1,
+            "cap": 3,
+        },
     },
     {
         "param_name": ItemParamName.WET.value,
         "param_range": 4,
         "param_mode": "manual",
-        "default_distribution": {"base": 0, "variance": 1},
+        "default_distribution": {
+            "base": 0,
+            "variance": 1,
+            "cap": 4,
+        },
     },
     {
         "param_name": ItemParamName.FILL.value,
@@ -235,13 +244,18 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 900,
             "variance": 50,
+            "cap": 1000,
         },
     },
     {
         "param_name": ItemParamName.LEGIBILITY.value,
         "param_range": 5,
         "param_mode": "manual",
-        "default_distribution": {"base": 2, "variance": 1},
+        "default_distribution": {
+            "base": 2,
+            "variance": 1,
+            "cap": 5,
+        },
     },
     {
         "param_name": ItemParamName.HEALTH.value,
@@ -250,6 +264,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 1000,
             "variance": 50,
+            "cap": 1000,
         },
     },
     {
@@ -259,13 +274,18 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 700,
             "variance": 150,
+            "cap": 800,
         },
     },
     {
         "param_name": ItemParamName.QUANTITY.value,
         "param_range": 1000000,
         "param_mode": "manual",
-        "default_distribution": {"base": 1, "variance": 0},
+        "default_distribution": {
+            "base": 1,
+            "variance": 0,
+            "cap": 1000000,
+        },
     },
     {
         "param_name": ItemParamName.VOLUME.value,
@@ -274,13 +294,18 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 1000,
             "variance": 100,
+            "cap": 1000000,
         },
     },
     {
         "param_name": ItemParamName.ROT.value,
         "param_range": 1000,
         "param_mode": "manual",
-        "default_distribution": {"base": 1, "variance": 50},
+        "default_distribution": {
+            "base": 1,
+            "variance": 50,
+            "cap": 1000,
+        },
     },
     {
         "param_name": ItemParamName.CONDITION.value,
@@ -289,25 +314,38 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 950,
             "variance": 50,
+            "cap": 1000,
         },
     },
     {
         "param_name": ItemParamName.AROMA.value,
         "param_range": 5,
         "param_mode": "semi",
-        "default_distribution": {"base": 3, "variance": 1},
+        "default_distribution": {
+            "base": 3,
+            "variance": 1,
+            "cap": 4,
+        },
     },
     {
         "param_name": ItemParamName.FLAVOR.value,
         "param_range": 6,
         "param_mode": "semi",
-        "default_distribution": {"base": 3, "variance": 1},
+        "default_distribution": {
+            "base": 3,
+            "variance": 1,
+            "cap": 6,
+        },
     },
     {
         "param_name": ItemParamName.CHARM.value,
         "param_range": 5,
         "param_mode": "semi",
-        "default_distribution": {"base": 2, "variance": 1},
+        "default_distribution": {
+            "base": 2,
+            "variance": 1,
+            "cap": 4,
+        },
     },
     {
         "param_name": ItemParamName.SMELL.value,
@@ -316,6 +354,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 100,
             "variance": 100,
+            "cap": 1000,
         },
     },
     {
@@ -325,6 +364,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 300,
             "variance": 200,
+            "cap": 500,
         },
     },
     {
@@ -334,6 +374,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 600,
             "variance": 150,
+            "cap": 600,
         },
     },
     {
@@ -343,6 +384,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 1000,
             "variance": 500,
+            "cap": 1000,
         },
     },
     {
@@ -352,6 +394,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 300,
             "variance": 100,
+            "cap": 300,
         },
     },
     {
@@ -361,6 +404,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 100,
             "variance": 50,
+            "cap": 100,
         },
     },
     {
@@ -370,6 +414,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 600,
             "variance": 200,
+            "cap": 600,
         },
     },
     {
@@ -379,6 +424,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 500,
             "variance": 100,
+            "cap": 500,
         },
     },
     {
@@ -388,6 +434,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 500,
             "variance": 250,
+            "cap": 500,
         },
     },
     {
@@ -397,6 +444,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 800,
             "variance": 100,
+            "cap": 1000,
         },
     },
     {
@@ -406,6 +454,7 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 350,
             "variance": 150,
+            "cap": 1000,
         },
     },
     {
@@ -415,13 +464,18 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 600,
             "variance": 150,
+            "cap": 1000,
         },
     },
     {
         "param_name": ItemParamName.NUTRITION.value,
         "param_range": 4,
         "param_mode": "auto",
-        "default_distribution": {"base": 1, "variance": 0},
+        "default_distribution": {
+            "base": 1,
+            "variance": 0,
+            "cap": 4,
+        },
     },
     {
         "param_name": ItemParamName.RETENTION.value,
@@ -430,31 +484,48 @@ ITEM_PARAM_DICTS = [
         "default_distribution": {
             "base": 700,
             "variance": 250,
+            "cap": 950,
         },
     },
     {
         "param_name": ItemParamName.FORMALITY.value,
         "param_range": 5,
         "param_mode": "auto",
-        "default_distribution": {"base": 2, "variance": 0},
+        "default_distribution": {
+            "base": 2,
+            "variance": 0,
+            "cap": 5,
+        },
     },
     {
         "param_name": ItemParamName.INSULATION.value,
         "param_range": 5,
         "param_mode": "auto",
-        "default_distribution": {"base": 1, "variance": 0},
+        "default_distribution": {
+            "base": 1,
+            "variance": 0,
+            "cap": 5,
+        },
     },
     {
         "param_name": ItemParamName.ANCHOR.value,
         "param_range": 3,
         "param_mode": "auto",
-        "default_distribution": {"base": 0, "variance": 0},
+        "default_distribution": {
+            "base": 0,
+            "variance": 0,
+            "cap": 1,
+        },
     },
     {
         "param_name": ItemParamName.DELAY.value,
         "param_range": 60,
         "param_mode": "auto",
-        "default_distribution": {"base": 5, "variance": 1},
+        "default_distribution": {
+            "base": 5,
+            "variance": 1,
+            "cap": 15,
+        },
     },
 ]
 

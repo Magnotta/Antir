@@ -26,10 +26,12 @@ class ItemTab(QWidget):
     def __init__(
         self,
         item_repo: ItemRepository,
+        transaction,
         parent=None,
     ):
         super().__init__(parent)
         self.item_repo = item_repo
+        self.transaction = transaction
         self.search_mold = QLineEdit()
         self.search_mold.setPlaceholderText("Search molds…")
         self.search_mold.textChanged.connect(
@@ -177,8 +179,14 @@ class ItemTab(QWidget):
         dlg = OccupiedSlotsEditorDialog(
             mold, self.item_repo, self
         )
-        if dlg.exec():
-            self.item_repo.session.commit()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
 
     def on_set_tool(self):
         indexes = (
@@ -192,8 +200,14 @@ class ItemTab(QWidget):
             self._warn("This mold has no 'to' tag.")
             return
         dlg = ToolNameDialog(mold, self.item_repo, self)
-        if dlg.exec():
-            self.refresh_molds()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
 
     def refresh_molds(self, search: str | None = None):
         molds = self.item_repo.get_all_molds(search=search)
@@ -260,14 +274,20 @@ class ItemTab(QWidget):
             )
             return
         dlg = SpawnItemDialog(self.item_repo, mold, self)
-        if dlg.exec():
-            manual_params = dlg.get_manual_params()
-            self.item_repo.spawn(
-                mold,
-                666,
-                manual_params,
-            )
-            self.refresh_items()
+        if not dlg.exec():
+            return
+        manual_params = dlg.get_manual_params()
+        try:
+            with self.transaction():
+                self.item_repo.spawn(
+                    mold,
+                    666,
+                    manual_params,
+                )
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_items()
 
     def destroy_item(self):
         index = (
@@ -285,15 +305,27 @@ class ItemTab(QWidget):
         )
         if confirm != QMessageBox.StandardButton.Yes:
             return
-        self.item_repo.destroy_item(item)
+        try:
+            with self.transaction():
+                self.item_repo.destroy_item(item)
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
         self.refresh_items()
 
     def edit_item(self, item: Item):
         dlg = ItemEditorDialog(
             item, self.item_repo, parent=self
         )
-        if dlg.exec():
-            self.refresh_items()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_items()
 
     def on_search_mold(self, text: str):
         self.refresh_molds(search=text)
@@ -307,30 +339,52 @@ class ItemTab(QWidget):
         )
         if not indexes:
             return
-        item = self.mold_table_model.molds[indexes[0].row()]
+        mold = self.mold_table_model.molds[indexes[0].row()]
         if not self.confirm_delete(
             "Delete Item Mold",
             "Are you sure you want to delete"
-            f"'{item.name}'?\n\n"
+            f"'{mold.name}'?\n\n"
             "This action cannot be undone.",
         ):
             return
-        self.item_repo.delete_mold(item)
+        try:
+            with self.transaction():
+                self.item_repo.delete_mold(mold)
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
         self.refresh_molds()
 
     def add_mold(self):
         dlg = MoldEditor(self.item_repo, parent=self)
-        if dlg.exec():
-            self.refresh_molds()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_molds()
 
     def on_mold_double_clicked(self, index: QModelIndex):
         if not index.isValid():
             return
-        row = index.row()
-        mold = self.mold_table_model.molds[row]
+        mold = self.mold_table_model.molds[index.row()]
+        if mold is None:
+            self._warn("Select a mold first.")
+            return
         dlg = MoldEditor(self.item_repo, mold=mold)
-        if dlg.exec():
-            self.refresh_molds()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_molds()
+        self.refresh_items()
 
     def edit_mold(self):
         indexes = (
@@ -339,13 +393,24 @@ class ItemTab(QWidget):
         if not indexes:
             return
         mold = self.mold_table_model.molds[indexes[0].row()]
+        if mold is None:
+            self._warn("Select a mold first.")
+            return
         dlg = MoldEditor(
             self.item_repo,
             mold,
             parent=self,
         )
-        if dlg.exec():
-            self.refresh_molds()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_molds()
+        self.refresh_items()
 
     def confirm_delete(
         self, title: str, message: str

@@ -47,10 +47,8 @@ class MoldTableModel(QAbstractTableModel):
     def data(self, index, role):
         if not index.isValid():
             return None
-
         mold = self.molds[index.row()]
         col = index.column()
-
         if role == Qt.ItemDataRole.DisplayRole:
             # your existing display logic
             return [

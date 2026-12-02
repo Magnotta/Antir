@@ -26,6 +26,7 @@ class Window(QMainWindow):
         self.home_tab = HomeTab(self.engine)
         self.item_tab = ItemTab(
             self.engine.state.item_repo,
+            self.engine.transaction,
             self,
         )
         self.player_tab = PlayersTab(engine.state.players)

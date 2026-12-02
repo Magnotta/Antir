@@ -38,7 +38,7 @@ class OccupiedSlotsEditorDialog(QDialog):
         lists.addWidget(self.used_slots)
         save = QPushButton("Save")
         cancel = QPushButton("Cancel")
-        save.clicked.connect(self.on_save)
+        save.clicked.connect(self.accept)
         cancel.clicked.connect(self.reject)
         btns = QHBoxLayout()
         btns.addStretch()
@@ -68,9 +68,10 @@ class OccupiedSlotsEditorDialog(QDialog):
                 return True
         return False
 
-    def on_save(self):
+    def apply(self):
+        """Stage the slot list on the mold. Called by the tab
+        inside a transaction — do NOT commit here."""
         self.mold.occupied_slots = [
             self.used_slots.item(i).text()
             for i in range(self.used_slots.count())
         ]
-        self.accept()

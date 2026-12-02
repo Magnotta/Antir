@@ -21,7 +21,7 @@ from PyQt6.QtCore import (
     QStringListModel,
     pyqtSlot,
 )
-from db.models.item import Mold
+from db.models.item import Mold, ParamSpec
 from db.repository.item import ItemRepository
 from systems.item_service.item import (
     MOLD_TAG_DICTS,
@@ -53,7 +53,10 @@ class MoldEditor(QDialog):
             )
             self.is_new = True
         else:
-            self.mold = mold
+            self._original = mold
+            self.mold, self._spec_map = self._copy_for_edit(
+                mold
+            )
             self.is_new = False
         self.setModal(True)
         self.completer, self.filter_model = (
@@ -126,6 +129,28 @@ class MoldEditor(QDialog):
         layout.addLayout(bottom)
         if not self.is_new:
             self._load_item()
+
+    def _copy_for_edit(self, mold: Mold):
+        """Return (copy_mold, spec_map) where copy_mold is a
+        detached duplicate of `mold` and spec_map maps each
+        copied ParamSpec to its original via id()."""
+        copy_mold = Mold(
+            name=mold.name,
+            tags=mold.tags,
+            description=mold.description,
+            param_specs=[],
+        )
+        spec_map = {}
+        for spec in mold.param_specs:
+            copy_spec = ParamSpec(
+                param=spec.param,
+                base=spec.base,
+                variance=spec.variance,
+                cap=spec.cap,
+            )
+            copy_mold.param_specs.append(copy_spec)
+            spec_map[id(copy_spec)] = spec
+        return copy_mold, spec_map
 
     def on_spec_double_clicked(self, index: QModelIndex):
         if not index.isValid():
@@ -207,25 +232,58 @@ class MoldEditor(QDialog):
                 "At least one tag is required.",
             )
             return
-        try:
-            self.mold.name = new_name
-            self.mold.tags = new_tags
-            self.mold.description = new_desc or None
-            errors = self.item_repo.validate_specs(
-                self.mold
+        self.mold.name = new_name
+        self.mold.tags = new_tags
+        self.mold.description = new_desc or None
+        errors = self.item_repo.validate_specs(self.mold)
+        if errors:
+            QMessageBox.critical(
+                self, "Error", "\n".join(errors)
             )
-            if errors:
-                QMessageBox.critical(
-                    self, "Error", "\n".join(errors)
-                )
-                return
-            if self.is_new:
-                self.item_repo.session.add(self.mold)
-            self.item_repo.session.commit()
-            self.accept()
-        except Exception as e:
-            self.item_repo.session.rollback()
-            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.accept()
+
+    def apply(self):
+        """Reconcile the working copy back onto the original mold.
+        The caller wraps this in a transaction — do NOT commit here.
+        """
+        print(
+            f"[MoldEditor.apply] is_new={self.is_new} "
+            f"mold.name={self.mold.name!r} "
+            f"mold.id={self.mold.id!r} "
+            f"orig.id={getattr(self._original, 'id', None)!r}"
+        )
+        if self.is_new:
+            self.item_repo.session.add(self.mold)
+            return
+
+        orig = self._original
+        orig.name = self.mold.name
+        orig.tags = self.mold.tags
+        orig.description = self.mold.description
+
+        # Snapshot before mutating the collection
+        original_specs = list(orig.param_specs)
+
+        present_originals = set()
+        for copy_spec in self.mold.param_specs:
+            orig_spec = self._spec_map.get(id(copy_spec))
+            if orig_spec is None:
+                # New spec — attach the transient copy to the mold
+                copy_spec.mold = orig
+                self.item_repo.session.add(copy_spec)
+            else:
+                # Existing spec — update in place
+                orig_spec.param = copy_spec.param
+                orig_spec.base = copy_spec.base
+                orig_spec.variance = copy_spec.variance
+                orig_spec.cap = copy_spec.cap
+                present_originals.add(id(orig_spec))
+
+        # Originals whose copies were deleted
+        for orig_spec in original_specs:
+            if id(orig_spec) not in present_originals:
+                orig.param_specs.remove(orig_spec)
 
     def on_tags_edited(self, text):
         self.filter_model.set_filter_text(text)

@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from random import randint
 from typing import Optional
 from sqlalchemy import select
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 from db.models.item import (
     Mold,
     ParamSpec,
@@ -71,15 +71,18 @@ class ItemRepository:
     def get_extant_items(
         self, search: str | None = None
     ) -> list[Item]:
-        stmt = select(Item).options(joinedload(Item.mold))
+        stmt = select(Item).options(
+            joinedload(Item.mold).selectinload(
+                Mold.param_specs
+            ),
+            selectinload(Item.param_list),
+        )
         if search:
             stmt = stmt.where(
                 Item.name.ilike(f"%{search}%")
             )
-        a = self.session.scalars(
-            stmt.where(Item.destroyed.is_(False))
-        ).all()
-        return list(a)
+        stmt = stmt.where(Item.destroyed.is_(False))
+        return list(self.session.scalars(stmt).all())
 
     def get_item_by_id(self, item_id: int) -> Item:
         return self.session.get(Item, item_id)
@@ -132,6 +135,7 @@ class ItemRepository:
         for spec in mold.param_specs:
             base = spec.base
             var = spec.variance
+            cap = spec.cap
             if ITEM_PARAM_MODES[spec.param] == "manual":
                 new_value = manual_values[spec.param]
             elif ITEM_PARAM_MODES[spec.param] == "semi":
@@ -150,7 +154,7 @@ class ItemRepository:
             new_param = ItemParam(
                 item_id=item.id,
                 name=spec.param,
-                value=new_value,
+                value=min(new_value, spec.cap),
             )
             item.param_list.append(new_param)
 
@@ -168,6 +172,7 @@ class ItemRepository:
             dict(
                 base=0.0,
                 variance=0.0,
+                cap=0.0,
             ),
         )
 
@@ -190,6 +195,7 @@ class ItemRepository:
                 param=param,
                 base=defaults["base"],
                 variance=defaults["variance"],
+                cap=defaults["cap"],
             )
             if param in existing:
                 mold.param_specs.remove(existing[param])
@@ -239,3 +245,67 @@ class ItemRepository:
                 Item.name.ilike(f"%{search}%")
             )
         return list(self.session.scalars(stmt).all())
+
+    def update_item(
+        self,
+        item: Item,
+        *,
+        name: str,
+        description: str | None,
+        param_values: dict[str, int],
+    ) -> list[str]:
+        """Validate and stage an item edit.
+
+        Returns [] on success (changes staged on `item`).
+        Returns a list of error strings on failure (nothing staged).
+
+        Do NOT commit here — the caller wraps this in a transaction.
+        """
+        errors = self._validate_item_params(
+            item, param_values
+        )
+        if errors:
+            return errors
+        item.name = name
+        item.description = description
+        for param_name, value in param_values.items():
+            item._set_param(param_name, value)
+        return []
+
+    def _validate_item_params(
+        self, item: Item, param_values: dict[str, int]
+    ) -> list[str]:
+        errors: list[str] = []
+        specs_by_param = {
+            s.param: s
+            for s in (
+                item.mold.param_specs if item.mold else []
+            )
+        }
+        for param_name, value in param_values.items():
+            spec = specs_by_param.get(param_name)
+            if spec is None:
+                errors.append(
+                    f"'{param_name}' has no spec on this item's mold"
+                )
+                continue
+            global_max = ITEM_PARAM_MAXES.get(param_name)
+            if (
+                global_max is not None
+                and value > global_max
+            ):
+                errors.append(
+                    f"'{param_name}' = {value} exceeds "
+                    f"global max {global_max}"
+                )
+            # cap == 0 means "unset" on legacy rows — treat as no cap
+            if spec.cap and value > spec.cap:
+                errors.append(
+                    f"'{param_name}' = {value} exceeds "
+                    f"this mold's cap {spec.cap}"
+                )
+            if value < 0:
+                errors.append(
+                    f"'{param_name}' = {value} must be non-negative"
+                )
+        return errors

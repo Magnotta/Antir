@@ -1,5 +1,4 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select
 from db.models.weather_snapshot import WeatherSnapshot
 
 
@@ -11,14 +10,11 @@ class WeatherRepository:
         self.session.add(snap)
 
     def load_snapshot(self) -> WeatherSnapshot:
-        stmt = (
-            select(WeatherSnapshot)
+        latest = (
+            self.session.query(WeatherSnapshot)
             .order_by(WeatherSnapshot.tick.desc())
-            .limit(1)
+            .first()
         )
-        latest = self.session.execute(
-            stmt
-        ).scalar_one_or_none()
 
         if latest is not None:
             return latest

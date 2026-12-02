@@ -20,7 +20,7 @@ class ItemEditorDialog(QDialog):
         super().__init__(parent)
         self.item = item
         self.repo = repo
-        self.inputs = {}
+        self.inputs: dict[str, QDoubleSpinBox] = {}
         self.setWindowTitle(f"Edit Item #{item.id}")
         self.setModal(True)
         self._build_ui()
@@ -31,19 +31,26 @@ class ItemEditorDialog(QDialog):
         self.name_edit = QLineEdit()
         self.name_edit.setText(self.item.name)
         form.addRow("Name", self.name_edit)
+
+        caps = self._caps_by_param()
         for param in self.item.param_list:
             spin = QDoubleSpinBox()
-            spin.setMinimum(0)
-            spin.setMaximum(self.repo.get_param_max(param))
-            spin.setValue(param.value)
             spin.setDecimals(0)
+            spin.setMinimum(0)
+            spin.setMaximum(
+                caps.get(param.name)
+                or self.repo.get_param_max(param)
+            )
+            spin.setValue(param.value)
             self.inputs[param.name] = spin
             form.addRow(param.name, spin)
+
         self.desc_edit = QTextEdit()
         self.desc_edit.setFixedHeight(80)
-        self.desc_edit.setText(self.item.description)
+        self.desc_edit.setText(self.item.description or "")
         form.addRow("Description", self.desc_edit)
         layout.addLayout(form)
+
         btns = QHBoxLayout()
         btns.addStretch()
         cancel = QPushButton("Cancel")
@@ -54,23 +61,48 @@ class ItemEditorDialog(QDialog):
         btns.addWidget(save)
         layout.addLayout(btns)
 
-    def on_save(self):
-        try:
-            for param, widget in self.inputs.items():
-                value = widget.value()
-                self._set_param(param, value)
-            self.item.name = self.name_edit.text()
-            self.item.description = (
-                self.desc_edit.toPlainText()
-            )
-            self.repo.session.commit()
-            self.accept()
-        except Exception as e:
-            self.repo.session.rollback()
-            QMessageBox.critical(self, "Error", str(e))
+    def _caps_by_param(self) -> dict[str, int]:
+        """Per-mold caps for this item. Only includes rows
+        where cap was actually set (cap > 0)."""
+        caps: dict[str, int] = {}
+        if self.item.mold:
+            for spec in self.item.mold.param_specs:
+                if spec.cap > 0:
+                    caps[spec.param] = spec.cap
+        return caps
 
-    def _set_param(self, param, value):
-        for p in self.item.param_list:
-            if p.name == param:
-                p.value = value
-                return
+    def _read_values(self) -> dict:
+        return {
+            "name": self.name_edit.text().strip(),
+            "description": (
+                self.desc_edit.toPlainText().strip() or None
+            ),
+            "param_values": {
+                name: widget.value()
+                for name, widget in self.inputs.items()
+            },
+        }
+
+    def on_save(self):
+        values = self._read_values()
+        if not values["name"]:
+            QMessageBox.warning(
+                self, "Invalid", "Name is required."
+            )
+            return
+        errors = self.repo.update_item(self.item, **values)
+        if errors:
+            QMessageBox.critical(
+                self,
+                "Cannot save item",
+                "\n".join(errors),
+            )
+            return
+        self.accept()
+
+    def apply(self):
+        """Re-stage the (already-validated) values inside the
+        tab's transaction. Idempotent — no commit here."""
+        self.repo.update_item(
+            self.item, **self._read_values()
+        )

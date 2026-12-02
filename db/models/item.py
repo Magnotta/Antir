@@ -89,7 +89,7 @@ class Item(Base):
                 return param.value
         return default
 
-    def set_param(self, name: "str", value: int) -> None:
+    def _set_param(self, name: "str", value: int) -> None:
         for param in self.param_list:
             if param.name == name:
                 param.value = value
@@ -97,6 +97,17 @@ class Item(Base):
         self.param_list.append(
             ItemParam(name=name, value=value)
         )
+
+    @property
+    def is_incomplete(self) -> bool:
+        """True when this item is missing one or more params
+        required by its original mold's specs — e.g. specs
+        added after this item was spawned."""
+        if self.mold is None:
+            return False
+        required = {s.param for s in self.mold.param_specs}
+        present = {p.name for p in self.param_list}
+        return not required.issubset(present)
 
 
 class ParamSpec(Base):
@@ -116,6 +127,7 @@ class ParamSpec(Base):
     variance: Mapped[int] = mapped_column(
         Integer, default=0
     )
+    cap: Mapped[int] = mapped_column(Integer, default=0)
     mold: Mapped["Mold"] = relationship(
         back_populates="param_specs"
     )

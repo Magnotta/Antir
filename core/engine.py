@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from collections import defaultdict
 from sqlalchemy.orm import Session
 from core.game_state import GameState
@@ -31,6 +32,15 @@ class Engine:
         for rule in RULES:
             for signal in rule.listens_to:
                 self.signal_rule_map[signal].append(rule)
+
+    @contextmanager
+    def transaction(self):
+        try:
+            yield
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
 
     def schedule(self, event: Event, org: str):
         self.event_repo.add_record(event, org)

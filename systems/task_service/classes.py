@@ -226,46 +226,39 @@ class SkillTrack(str, Enum):
     # --- Extraction & Gathering ---
     WOODCUTTING = "woodcutting"
     MINING = "mining"
-    QUARRYING = "quarrying"
     FORAGING = "foraging"
-    HERBALISM = "herbalism"
     FISHING = "fishing"
     HUNTING = "hunting"
-    TRAPPING = "trapping"
+
+    # --- Communication & ink ---
+    DRAWING = "drawing"
+    LITERACY = "literacy"
 
     # --- Agriculture & Animal Husbandry ---
     FARMING = "farming"
     ANIMAL_HUSBANDRY = "animal_husbandry"
-    MILKING = "milking"
-    SHEARING = "shearing"
-    BEEKEEPING = "beekeeping"
 
     # --- Food Production ---
     BUTCHERY = "butchery"
     COOKING = "cooking"
-    BAKING = "baking"
-    BREWING = "brewing"
     PRESERVING = "preserving"
 
     # --- Textiles & Leather ---
     SPINNING = "spinning"
     WEAVING = "weaving"
     TAILORING = "tailoring"
-    DYEING = "dyeing"
     TANNING = "tanning"
     LEATHERWORKING = "leatherworking"
 
     # --- Construction & Woodcraft ---
     CARPENTRY = "carpentry"
     COOPERING = "coopering"
+    WOODWORKING = "woodworking"
     MASONRY = "masonry"
-    THATCHING = "thatching"
-    WOODCARVING = "woodcarving"
 
     # --- Metal & Fine Crafts ---
     SMITHING = "smithing"
     SMELTING = "smelting"
-    BOWYER = "bowyer"
     FLETCHING = "fletching"
     POTTERY = "pottery"
     BASKETRY = "basketry"
@@ -283,6 +276,7 @@ class SkillTrack(str, Enum):
     # --- Medicine ---
     HERBLORE = "herblore"
     FIRST_AID = "first_aid"
+    DIAGNOSIS = "diagnosis"
 
     # --- Combat (kept here since it shares the attribute/exertion machinery) ---
     MELEE_COMBAT = "melee_combat"

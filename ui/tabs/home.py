@@ -332,7 +332,12 @@ class HomeTab(QWidget):
         if not text:
             return
         self.print_line(f"> {text}")
-        responses = self.engine.cmd.execute(text)
-        for line in responses:
-            self.print_line(line)
-        self.input.clear()
+        try:
+            responses = self.engine.cmd.execute(text)
+        except Exception as e:
+            self.print_line(f"⚠  {e}")
+        else:
+            for line in responses:
+                self.print_line(line)
+        finally:
+            self.input.clear()
