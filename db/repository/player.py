@@ -9,12 +9,9 @@ from db.models.player_stat import (
 )
 from db.models.player_body import (
     BodyNode,
-    EquipmentSlot,
-    ItemSlotOccupancy,
 )
 from db.models.item import Item
 from core.defs.player import (
-    SLOT_MAX_INDEX,
     BODY_SCHEMA,
 )
 
@@ -217,17 +214,6 @@ class PlayerRepository:
             )
         self.session.add(new_node)
         self.session.flush()
-        for slot in node_dict["slots"]:
-            for idx in range(SLOT_MAX_INDEX[slot]):
-                new_node.slots.append(
-                    (
-                        EquipmentSlot(
-                            body_node_id=new_node.id,
-                            slot_type=slot,
-                            slot_index=idx,
-                        )
-                    )
-                )
         for child in node_dict["children"]:
             new_node.children.append(
                 self.create_body_node(
@@ -239,40 +225,10 @@ class PlayerRepository:
             )
         return new_node
 
-    def get_slot_by_id(self, slot_id):
-        return self.session.get(EquipmentSlot, slot_id)
-
-    def get_slot_id(self, player_id, body_name, slot):
-        body_node = (
-            self.session.query(BodyNode)
-            .filter(
-                BodyNode.owner_id == player_id,
-                BodyNode.name == body_name,
-            )
-            .one()
-        )
-        catch = (
-            self.session.query(EquipmentSlot)
-            .filter(
-                EquipmentSlot.body_node_id == body_node.id,
-                EquipmentSlot.slot_type == slot,
-                EquipmentSlot.item_id.is_not(None),
-            )
-            .first()
-        )
-        assert catch is not None
-        return catch
-
     def occupy_equipment_slot(
-        self, slot: EquipmentSlot, item: Item
+        self, body_node_id, item: Item
     ):
-        self.session.add(
-            ItemSlotOccupancy(
-                item_id=item.id,
-                equipment_slot_id=slot.id,
-            )
-        )
-        slot.item_id = item.id
+        pass
 
     def get_complete_body(
         self, player_id

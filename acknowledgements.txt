@@ -23,7 +23,11 @@
 <a href="https://www.flaticon.com/free-icons/breathing" title="breathing icons">Breathing icons created by Dewi Sari - Flaticon</a>
 <a href="https://www.flaticon.com/free-icons/sweat" title="sweat icons">Sweat icons created by Iconjam - Flaticon</a>
 <a href="https://www.flaticon.com/free-icons/muscle" title="muscle icons">Muscle icons created by Magnific - Flaticon</a>
+<a href="https://www.flaticon.com/free-icons/uv-protective-fabric" title="uv protective fabric icons">Uv protective fabric icons created by Magnific - Flaticon</a>
 <a href="https://www.flaticon.com/free-icons/sunburn" title="sunburn icons">Sunburn icons created by kornkun - Flaticon</a>
+<a href="https://www.flaticon.com/free-icons/wind" title="wind icons">Wind icons created by Those Icons - Flaticon</a>
+<a href="https://www.flaticon.com/free-icons/shelter" title="shelter icons">Shelter icons created by meaicon - Flaticon</a>
+<a href="https://www.flaticon.com/free-icons/insulation" title="insulation icons">Insulation icons created by Muhammad Ali - Flaticon</a>
 Victor Matheus Sobreira Teixeira pela ajuda com definições atividades físicas
 Rafael Cascado Campos pelo acompanhamento do projeto, sugestões sobre bancos de dados e talvez a dica mais importante que já me deram: deixa o código chamar código
 Manoel Vieira Coelho Neto pelas ajudas arquiteturais com o código

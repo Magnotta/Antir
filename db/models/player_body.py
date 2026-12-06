@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from sqlalchemy.orm import (
     relationship,
     Mapped,
@@ -11,6 +12,10 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from db.models.base import Base
+from db.models.item import Item
+
+if TYPE_CHECKING:
+    from db.models.item import Item
 
 
 class BodyNode(Base):
@@ -19,48 +24,78 @@ class BodyNode(Base):
         Integer, primary_key=True
     )
     broken_bone: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     torn_ligament: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     muscle_strain: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     dislocated_joint: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     severed: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     venomous_bite: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     insect_bite: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     poison_sting: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     swollen_joint: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     sunburn: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     dermatitis: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     sliced: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     pierced: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
     bludgeoned: Mapped[int] = mapped_column(
-        Integer, nullable=False
+        Integer,
+        nullable=False,
+        default=0,
     )
-    notes: Mapped[str] = mapped_column(Text, nullable=False)
+    notes: Mapped[str] = mapped_column(
+        Text, nullable=False, default=""
+    )
     owner_id: Mapped[int] = mapped_column(
         Integer, nullable=False
     )
@@ -76,46 +111,48 @@ class BodyNode(Base):
     children: Mapped[list["BodyNode"]] = relationship(
         back_populates="parent"
     )
-    slots: Mapped[list["EquipmentSlot"]] = relationship(
-        cascade="all, delete-orphan"
-    )
-
-
-class EquipmentSlot(Base):
-    __tablename__ = "equipment_slots"
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True
-    )
-    body_node_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("body_nodes.id"), nullable=False
-    )
-    slot_type: Mapped[str] = mapped_column(
-        String, nullable=False
-    )
-    slot_index: Mapped[int] = mapped_column(
-        Integer, default=0
-    )
-    item_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("items.id"), nullable=True
+    occupancies: Mapped[list["ItemSlotOccupancy"]] = (
+        relationship(
+            back_populates="body_node",
+            cascade="all, delete-orphan",
+        )
     )
 
 
 class ItemSlotOccupancy(Base):
     __tablename__ = "item_slot_occupancy"
+    __table_args__ = (
+        UniqueConstraint(
+            "body_node_id",
+            "slot_type",
+            "slot_index",
+            name="uix_slot_occupied_once",
+        ),
+    )
+
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True
     )
     item_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("items.id"), nullable=False
-    )
-    equipment_slot_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("equipment_slots.id"),
+        ForeignKey("items.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
-    __table_args__ = (
-        UniqueConstraint(
-            "equipment_slot_id",
-            name="uix_slot_occupied_once",
-        ),
+    body_node_id: Mapped[int] = mapped_column(
+        ForeignKey("body_nodes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    slot_type: Mapped[str] = mapped_column(
+        String, nullable=False
+    )
+    slot_index: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
+    )
+
+    item: Mapped["Item"] = relationship(
+        back_populates="slot_occupancies"
+    )
+    body_node: Mapped["BodyNode"] = relationship(
+        back_populates="occupancies"
     )

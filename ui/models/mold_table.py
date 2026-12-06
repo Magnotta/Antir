@@ -3,7 +3,7 @@ from PyQt6.QtCore import (
     Qt,
     QModelIndex,
 )
-from PyQt6.QtGui import QBrush, QColor
+from ui.style import INCOMPLETE_BG, INCOMPLETE_FG
 
 
 class MoldTableModel(QAbstractTableModel):
@@ -13,11 +13,6 @@ class MoldTableModel(QAbstractTableModel):
         "Tags",
         "...",
     ]  # keep your existing headers
-
-    INCOMPLETE_BG = QBrush(QColor("#ffd6d6"))  # light red
-    INCOMPLETE_FG = QBrush(
-        QColor("#a40000")
-    )  # dark red text
 
     def __init__(self, molds: list = None):
         super().__init__()
@@ -61,7 +56,7 @@ class MoldTableModel(QAbstractTableModel):
         # ---- new: row tint ----
         if role == Qt.ItemDataRole.BackgroundRole:
             return (
-                self.INCOMPLETE_BG
+                INCOMPLETE_BG
                 if self._incomplete_reason(mold)
                 else None
             )
@@ -69,7 +64,7 @@ class MoldTableModel(QAbstractTableModel):
         # ---- new: text color (optional, makes it pop more) ----
         if role == Qt.ItemDataRole.ForegroundRole:
             return (
-                self.INCOMPLETE_FG
+                INCOMPLETE_FG
                 if self._incomplete_reason(mold)
                 else None
             )

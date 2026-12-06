@@ -116,6 +116,9 @@ class CreateTaskPresetDialog(QDialog):
         self.technicalities_table.setEditTriggers(
             QAbstractItemView.EditTrigger.NoEditTriggers
         )
+        self.technicalities_table.verticalHeader().setVisible(
+            False
+        )
         self.technicalities_table.cellDoubleClicked.connect(
             self._edit_technicality_row
         )

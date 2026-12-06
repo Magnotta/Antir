@@ -21,7 +21,8 @@ class SignalType(Enum):
     wake_up = auto()
     check = auto()
     weather = auto()
-    new_task = auto()
+    world_update = auto()
+    data_change = auto()
 
 
 @dataclass

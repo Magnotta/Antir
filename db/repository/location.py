@@ -1,51 +1,23 @@
-from dataclasses import dataclass
 from sqlalchemy.orm import Session
 import pprint
-from core.world import LOCALITIES, SITES, PATHS, JUNCTIONS
-from db.models.player_location import PlayerLocation
+from core.world import LOCALITIES, SITES, PATHS, FORKS
 from db.models.location import (
     Locality,
     Path,
     Site,
-    Junction,
+    Fork,
     PointCondition,
     SegmentCondition,
 )
-
-
-from systems.location_service.site_resolver import (
-    DwellingEnvironment,
-    TravelConditions,
-    find_site_at_position,
-    resolve_dwelling_environment,
-    resolve_travel_conditions,
-)
-
-
-@dataclass
-class AdvanceResult:
-    location: PlayerLocation
-    # Set only on the step that ends travel -- the player crossed into a
-    # locality this call. None means they're still mid-path.
-    arrived_at: Locality | None
 
 
 class LocationRepository:
     def __init__(self, session: Session):
         self.session = session
 
-    def update_locality(self, locality_id: int, **kwargs):
-        locality = self.session.get(Locality, locality_id)
-        if not locality:
-            return None
-        for key, value in kwargs.items():
-            setattr(locality, key, value)
-        return locality
-
-    def delete_locality(self, locality_id: int):
-        locality = self.session.get(Locality, locality_id)
-        if locality:
-            self.session.delete(locality)
+    # ------------------------------------------------------------------
+    # Localities
+    # ------------------------------------------------------------------
 
     def add_locality(
         self, name: str, description=None, data=None
@@ -70,68 +42,62 @@ class LocationRepository:
             .one_or_none()
         )
 
-    def get_all_localities(self):
+    def get_all_localities(self) -> list[Locality]:
         return (
             self.session.query(Locality)
             .order_by(Locality.id)
             .all()
         )
 
-    def get_path_by_id(self, path_id: int) -> Path:
-        return self.session.get(Path, path_id)
-
-    def add_path(
-        self,
-        origin: Locality,
-        destination: Locality,
-        *,
-        origin_site: Site,
-        destination_site: Site,
-        length_m: int,
-        description=None,
-        data=None,
-    ) -> Path:
-        path = Path(
-            origin_id=origin.id,
-            destination_id=destination.id,
-            origin_site_id=origin_site.id,
-            destination_site_id=destination_site.id,
-            length_m=length_m,
-            description=description,
-            data=data,
-        )
-        self.session.add(path)
-        return path
-
-    def update_path(
-        self, path_id: int, **kwargs
-    ) -> Path | None:
-        path = self.session.get(Path, path_id)
-        if not path:
+    def update_locality(
+        self, locality_id: int, **kwargs
+    ) -> Locality | None:
+        locality = self.session.get(Locality, locality_id)
+        if not locality:
             return None
         for key, value in kwargs.items():
-            setattr(path, key, value)
-        return path
+            setattr(locality, key, value)
+        return locality
 
-    def get_paths_from(
-        self, locality: Locality
-    ) -> list[Path]:
-        return (
-            self.session.query(Path)
-            .filter(Path.origin_id == locality.id)
-            .all()
-        )
+    def delete_locality(self, locality_id: int) -> None:
+        locality = self.session.get(Locality, locality_id)
+        if locality:
+            self.session.delete(locality)
 
-    def get_all_paths(self):
-        return (
-            self.session.query(Path).order_by(Path.id).all()
-        )
-
-    # ------------------------------------------------------------------
     # ------------------------------------------------------------------
     # Sites
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
+
+    def add_site(
+        self,
+        *,
+        name: str,
+        description=None,
+        locality: Locality | None = None,
+        path: Path | None = None,
+        position_along_path: int | None = None,
+        rain_shelter: bool = False,
+        sun_shelter: bool = False,
+        insulation: bool = False,
+        ventilated: bool = True,
+    ) -> Site:
+        if (locality is None) == (path is None):
+            raise ValueError(
+                "add_site needs exactly one of locality or path"
+            )
+        site = Site(
+            name=name,
+            description=description,
+            locality=locality,
+            path=path,
+            position_along_path=position_along_path,
+            rain_shelter=rain_shelter,
+            sun_shelter=sun_shelter,
+            insulation=insulation,
+            ventilated=ventilated,
+        )
+        self.session.add(site)
+        return site
 
     def get_site_by_id(self, site_id: int) -> Site | None:
         return self.session.get(Site, site_id)
@@ -141,30 +107,15 @@ class LocationRepository:
             self.session.query(Site).order_by(Site.id).all()
         )
 
-    def add_site(
-        self,
-        *,
-        name: str,
-        description=None,
-        locality: Locality = None,
-        path: Path = None,
-        start: int = None,
-        end: int = None,
-    ) -> Site:
-        if (locality is None) == (path is None):
-            raise ValueError(
-                "add_site needs exactly one of locality or path"
-            )
-        site = Site(
-            name=name,
-            description=description,
-            locality_id=locality.id if locality else None,
-            path_id=path.id if path else None,
-            start=start,
-            end=end,
+    def get_all_sites_in_locality(
+        self, locality_id: int
+    ) -> list[Site]:
+        return (
+            self.session.query(Site)
+            .filter(Site.locality_id == locality_id)
+            .order_by(Site.id)
+            .all()
         )
-        self.session.add(site)
-        return site
 
     def update_site(
         self, site_id: int, **kwargs
@@ -176,78 +127,242 @@ class LocationRepository:
             setattr(site, key, value)
         return site
 
-    def delete_site(self, site: Site):
+    def delete_site(self, site_id: int) -> None:
+        site = self.session.get(Site, site_id)
+        if site is None:
+            return
         self.session.delete(site)
 
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
-    # Junctions
-    # ------------------------------------------------------------------
+    # Paths
     # ------------------------------------------------------------------
 
-    def get_junction_by_id(
-        self, junction_id: int
-    ) -> Junction | None:
-        return self.session.get(Junction, junction_id)
-
-    def get_all_junctions(self) -> list[Junction]:
-        return (
-            self.session.query(Junction)
-            .order_by(Junction.id)
-            .all()
-        )
-
-    def add_junction(
+    def add_path(
         self,
         *,
-        path_a: Path,
-        position_a_m: int,
-        path_b: Path,
-        position_b_m: int,
-        description=None,
-        data=None,
-    ) -> Junction:
-        junction = Junction(
-            path_a_id=path_a.id,
-            position_a_m=position_a_m,
-            path_b_id=path_b.id,
-            position_b_m=position_b_m,
+        origin_site: Site | None,
+        destination_site: Site,
+        length_m: int,
+        description: str | None = None,
+        data: dict | None = None,
+    ) -> Path:
+        """Create a path. Pass origin_site=None only for fork-spawned
+        paths -- the caller must then create a Fork pointing at this
+        path in the same transaction. There's no CHECK for that
+        (cross-table invariant), so it's the caller's job.
+        """
+        path = Path(
+            origin_site=origin_site,
+            destination_site=destination_site,
+            length_m=length_m,
             description=description,
             data=data,
         )
-        self.session.add(junction)
-        return junction
+        self.session.add(path)
+        return path
 
-    def update_junction(
-        self, junction_id: int, **kwargs
-    ) -> Junction | None:
-        junction = self.session.get(Junction, junction_id)
-        if not junction:
+    def get_path_by_id(self, path_id: int) -> Path:
+        return self.session.get(Path, path_id)
+
+    def get_all_paths(self) -> list[Path]:
+        return (
+            self.session.query(Path).order_by(Path.id).all()
+        )
+
+    def get_paths_from(
+        self, locality: Locality
+    ) -> list[Path]:
+        """Paths whose origin site is in this locality -- i.e. paths
+        leaving the locality. For ALL paths touching the locality
+        (incoming and outgoing), use `locality.paths`, which is the
+        derived relationship declared on the model."""
+        return (
+            self.session.query(Path)
+            .join(Site, Path.origin_site_id == Site.id)
+            .filter(Site.locality_id == locality.id)
+            .order_by(Path.id)
+            .all()
+        )
+
+    def update_path(
+        self, path_id: int, **kwargs
+    ) -> Path | None:
+        path = self.session.get(Path, path_id)
+        if not path:
             return None
         for key, value in kwargs.items():
-            setattr(junction, key, value)
-        return junction
+            setattr(path, key, value)
+        return path
 
-    def delete_junction(self, junction: Junction):
-        self.session.delete(junction)
+    def delete_path(self, path_id: int) -> None:
+        """Deleting a path cascades to (a) the forks where it's the
+        parent and (b) the fork where it's the child. It does NOT
+        cascade to the spawned child path when the fork is deleted
+        from the other direction -- see delete_fork."""
+        path = self.session.get(Path, path_id)
+        if path is None:
+            return
+        self.session.delete(path)
+
+    def get_all_paths_touching_locality(
+        self, locality_id: int
+    ) -> list[Path]:
+        """Every path whose origin OR destination site lives in the
+        given locality. Mirrors the derived `Locality.paths`
+        relationship, but always issues a fresh query so it reflects
+        uncommitted/just-committed changes in the current session.
+        """
+        origin_ids = (
+            self.session.query(Path.id)
+            .join(Site, Path.origin_site_id == Site.id)
+            .filter(Site.locality_id == locality_id)
+        )
+        dest_ids = (
+            self.session.query(Path.id)
+            .join(Site, Path.destination_site_id == Site.id)
+            .filter(Site.locality_id == locality_id)
+        )
+        path_ids = {
+            row[0] for row in origin_ids.union(dest_ids)
+        }
+        if not path_ids:
+            return []
+        return (
+            self.session.query(Path)
+            .filter(Path.id.in_(path_ids))
+            .order_by(Path.id)
+            .all()
+        )
 
     # ------------------------------------------------------------------
+    # Forks
+    # ------------------------------------------------------------------
+
+    def add_fork(
+        self,
+        *,
+        parent_path: Path,
+        position_m: int,
+        child_destination_site: Site,
+        child_length_m: int,
+        description: str | None = None,
+    ) -> Fork:
+        """Create a Fork at `position_m` on `parent_path`, together with
+        the child Path it spawns. The child path has no origin site --
+        its position 0 IS the fork point. Returns the Fork; use
+        `fork.child_path` to reach the new Path. Set description/data on
+        the child path with `update_path` afterwards if you need to.
+        """
+        child_path = Path(
+            origin_site=None,
+            destination_site=child_destination_site,
+            length_m=child_length_m,
+        )
+        fork = Fork(
+            parent_path=parent_path,
+            position_m=position_m,
+            child_path=child_path,
+            description=description,
+        )
+        self.session.add(fork)
+        return fork
+
+    def get_fork_by_id(self, fork_id: int) -> Fork | None:
+        return self.session.get(Fork, fork_id)
+
+    def get_forks_on_path(self, path_id: int) -> list[Fork]:
+        return (
+            self.session.query(Fork)
+            .filter(Fork.parent_path_id == path_id)
+            .order_by(Fork.position_m, Fork.id)
+            .all()
+        )
+
+    def get_all_forks(self) -> list[Fork]:
+        return (
+            self.session.query(Fork).order_by(Fork.id).all()
+        )
+
+    def update_fork(
+        self, fork_id: int, **kwargs
+    ) -> Fork | None:
+        fork = self.session.get(Fork, fork_id)
+        if not fork:
+            return None
+        for key, value in kwargs.items():
+            setattr(fork, key, value)
+        return fork
+
+    def delete_fork(self, fork: Fork) -> None:
+        """Delete the fork only. The child path it spawned survives as
+        an orphan (no origin, no fork) unless the caller also deletes
+        it. If you want 'delete the whole branch', delete the child
+        path instead -- that cascades back to the fork via
+        Path.fork_origin."""
+        self.session.delete(fork)
+
     # ------------------------------------------------------------------
     # Conditions
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
 
-    def get_condition_by_id(
+    def get_point_condition_by_id(
         self, condition_id: int
-    ) -> PointCondition | SegmentCondition:
-        condition = self.session.get(
+    ) -> PointCondition | None:
+        return self.session.get(
             PointCondition, condition_id
         )
-        if not condition:
-            condition = self.session.get(
-                SegmentCondition, condition_id
+
+    def get_point_conditions_on_path(
+        self, path_id: int
+    ) -> list[PointCondition]:
+        return (
+            self.session.query(PointCondition)
+            .filter(PointCondition.path_id == path_id)
+            .order_by(
+                PointCondition.position, PointCondition.id
             )
-        return condition
+            .all()
+        )
+
+    def get_segment_condition_by_id(
+        self, condition_id: int
+    ) -> SegmentCondition | None:
+        return self.session.get(
+            SegmentCondition, condition_id
+        )
+
+    def get_segment_conditions_on_path(
+        self, path_id: int
+    ) -> list[SegmentCondition]:
+        return (
+            self.session.query(SegmentCondition)
+            .filter(SegmentCondition.path_id == path_id)
+            .order_by(
+                SegmentCondition.start, SegmentCondition.id
+            )
+            .all()
+        )
+
+    def get_terrain_conditions_of_paths(
+        self, path_ids: list[int]
+    ) -> dict[int, list[SegmentCondition]]:
+        """Map path_id -> its SegmentConditions with kind == 'terrain'.
+
+        Used to validate terrain coverage. Returned dict omits paths
+        with no terrain conditions entirely (callers should treat a
+        missing key as an empty list)."""
+        if not path_ids:
+            return {}
+        conds = (
+            self.session.query(SegmentCondition)
+            .filter(SegmentCondition.path_id.in_(path_ids))
+            .filter(SegmentCondition.kind == "terrain")
+            .all()
+        )
+        result: dict[int, list[SegmentCondition]] = {}
+        for c in conds:
+            result.setdefault(c.path_id, []).append(c)
+        return result
 
     def add_point_condition(
         self,
@@ -255,34 +370,37 @@ class LocationRepository:
         path_id: int,
         position: int,
         kind: str,
-        data=None,
-        description=None,
+        data: dict | None = None,
+        description: str | None = None,
     ) -> PointCondition:
+        path = self.session.get(Path, path_id)
+        if path is None:
+            raise ValueError(f"No path with id {path_id}")
         cond = PointCondition(
-            path_id=path_id,
+            path=path,
             position=position,
             kind=kind,
             data=data,
             description=description,
         )
         self.session.add(cond)
-        self.session.flush()
-        path = self.get_path_by_id(path_id)
-        path.point_conditions.append(cond)
         return cond
 
     def add_segment_condition(
         self,
-        path_id: int,
         *,
+        path_id: int,
         start: int,
         end: int,
         kind: str,
-        data=None,
-        description=None,
+        data: dict | None = None,
+        description: str | None = None,
     ) -> SegmentCondition:
+        path = self.session.get(Path, path_id)
+        if path is None:
+            raise ValueError(f"No path with id {path_id}")
         cond = SegmentCondition(
-            path_id=path_id,
+            path=path,
             start=start,
             end=end,
             kind=kind,
@@ -290,39 +408,43 @@ class LocationRepository:
             description=description,
         )
         self.session.add(cond)
-        self.session.flush()
-        path = self.get_path_by_id(path_id)
-        path.segment_conditions.append(cond)
         return cond
 
-    def update_condition(self, condition, **kwargs):
+    def update_condition(
+        self,
+        condition: PointCondition | SegmentCondition,
+        **kwargs,
+    ) -> PointCondition | SegmentCondition:
         for key, value in kwargs.items():
             setattr(condition, key, value)
         return condition
 
-    def delete_condition(
-        self, condition: PointCondition | SegmentCondition
-    ):
+    def delete_point_condition(
+        self, condition: PointCondition
+    ) -> None:
+        self.session.delete(condition)
+
+    def delete_segment_condition(
+        self, condition: SegmentCondition
+    ) -> None:
         self.session.delete(condition)
 
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
     # Export / import
     # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
 
-    def export_world_to_file(self):
+    def export_world_to_file(self) -> None:
         text = self._to_python_text()
         with open(
             "./core/world.py", "w", encoding="utf-8"
         ) as f:
             f.write(text)
 
-    def _export_data(self):
+    def _export_data(self) -> dict:
         localities = []
         sites = []
         paths = []
-        junctions = []
+        forks = []
 
         for loc in self.get_all_localities():
             localities.append(
@@ -343,38 +465,37 @@ class LocationRepository:
                     "locality_id": site.locality_id,
                     "path_id": site.path_id,
                     "position_along_path": site.position_along_path,
+                    "shelter": site.rain_shelter,
+                    "insulation": site.insulation,
+                    "ventilated": site.ventilated,
                 }
             )
 
         for path in self.get_all_paths():
-            point_conditions = []
-            segment_conditions = []
-            for cond in path.point_conditions:
-                point_conditions.append(
-                    {
-                        "id": cond.id,
-                        "kind": cond.kind,
-                        "data": cond.data,
-                        "description": cond.description,
-                        "position": cond.position,
-                    }
-                )
-            for cond in path.segment_conditions:
-                segment_conditions.append(
-                    {
-                        "id": cond.id,
-                        "kind": cond.kind,
-                        "data": cond.data,
-                        "description": cond.description,
-                        "start": cond.start,
-                        "end": cond.end,
-                    }
-                )
+            point_conditions = [
+                {
+                    "id": c.id,
+                    "kind": c.kind,
+                    "data": c.data,
+                    "description": c.description,
+                    "position": c.position,
+                }
+                for c in path.point_conditions
+            ]
+            segment_conditions = [
+                {
+                    "id": c.id,
+                    "kind": c.kind,
+                    "data": c.data,
+                    "description": c.description,
+                    "start": c.start,
+                    "end": c.end,
+                }
+                for c in path.segment_conditions
+            ]
             paths.append(
                 {
                     "id": path.id,
-                    "origin_id": path.origin_id,
-                    "destination_id": path.destination_id,
                     "origin_site_id": path.origin_site_id,
                     "destination_site_id": path.destination_site_id,
                     "length_m": path.length_m,
@@ -385,16 +506,15 @@ class LocationRepository:
                 }
             )
 
-        for junction in self.get_all_junctions():
-            junctions.append(
+        for fork in self.get_all_forks():
+            forks.append(
                 {
-                    "id": junction.id,
-                    "path_a_id": junction.path_a_id,
-                    "position_a_m": junction.position_a_m,
-                    "path_b_id": junction.path_b_id,
-                    "position_b_m": junction.position_b_m,
-                    "description": junction.description,
-                    "data": junction.data,
+                    "id": fork.id,
+                    "parent_path_id": fork.parent_path_id,
+                    "position_m": fork.position_m,
+                    "child_path_id": fork.child_path_id,
+                    "description": fork.description,
+                    "data": fork.data,
                 }
             )
 
@@ -402,29 +522,36 @@ class LocationRepository:
             "LOCALITIES": localities,
             "SITES": sites,
             "PATHS": paths,
-            "JUNCTIONS": junctions,
+            "FORKS": forks,
         }
 
-    def _import_data(self, data: dict):
-        """
-        Rebuilds the world from scratch, assigning fresh autoincrement
-        ids and remapping every cross-reference accordingly. Order
-        matters and isn't arbitrary -- Path.origin_site_id/
-        destination_site_id require their Sites to already exist, while
-        path-anchored Sites (Site.path_id) require their Path to already
-        exist, so the two kinds of Site can't be imported as one pass:
+    def _import_data(self, data: dict) -> None:
+        """Rebuild the world from scratch, assigning fresh
+        autoincrement ids and remapping every cross-reference.
+
+        Order matters and is linear (there are no cycles that require
+        topological sorting):
 
           1. Localities
-          2. Locality-anchored sites (assumes every Path's origin/
-             destination site is locality-anchored, not path-anchored --
-             true for entry sites by design, but nothing enforces it)
-          3. Paths, plus their point/segment conditions
-          4. Path-anchored sites (the "stream of sites" tiling a path)
-          5. Junctions
+          2. Locality-anchored sites
+          3. Paths, plus their point/segment conditions. Each path's
+             destination_site_id (and, if it's a locality-rooted
+             path, its origin_site_id) must reference a site created
+             in step 2. Fork-spawned paths have origin_site_id=None
+             and are indistinguishable from locality-rooted paths at
+             this stage -- the linking Fork is created in step 5.
+          4. Path-anchored sites (the tiled Site stretches that make
+             up a path -- these need their Path from step 3).
+          5. Forks. Each Fork references a parent path and a child
+             path, both of which exist by now.
+
+        The sites<->paths DDL cycle is broken by `use_alter=True` on
+        Site.path_id in the model layer; this ordering just handles
+        the data dependency.
         """
-        locality_id_map = {}
-        site_id_map = {}
-        path_id_map = {}
+        locality_id_map: dict[int, int] = {}
+        site_id_map: dict[int, int] = {}
+        path_id_map: dict[int, int] = {}
 
         for loc_data in sorted(
             data.get("LOCALITIES", []),
@@ -460,6 +587,13 @@ class LocationRepository:
                 locality_id=locality_id_map[
                     site_data["locality_id"]
                 ],
+                shelter=site_data.get("shelter", False),
+                insulation=site_data.get(
+                    "insulation", False
+                ),
+                ventilated=site_data.get(
+                    "ventilated", True
+                ),
             )
             self.session.add(site)
             self.session.flush()
@@ -468,16 +602,15 @@ class LocationRepository:
         for path_data in sorted(
             data.get("PATHS", []), key=lambda x: x["id"]
         ):
+            origin_site_old_id = path_data.get(
+                "origin_site_id"
+            )
             path = Path(
-                origin_id=locality_id_map[
-                    path_data["origin_id"]
-                ],
-                destination_id=locality_id_map[
-                    path_data["destination_id"]
-                ],
-                origin_site_id=site_id_map[
-                    path_data["origin_site_id"]
-                ],
+                origin_site_id=(
+                    site_id_map[origin_site_old_id]
+                    if origin_site_old_id is not None
+                    else None
+                ),
                 destination_site_id=site_id_map[
                     path_data["destination_site_id"]
                 ],
@@ -492,73 +625,80 @@ class LocationRepository:
             for cond_data in path_data.get(
                 "point_conditions", []
             ):
-                cond = PointCondition(
-                    path_id=path.id,
-                    kind=cond_data["kind"],
-                    position=cond_data["position"],
-                    data=cond_data.get("data"),
-                    description=cond_data.get(
-                        "description"
-                    ),
+                self.session.add(
+                    PointCondition(
+                        path_id=path.id,
+                        kind=cond_data["kind"],
+                        position=cond_data["position"],
+                        data=cond_data.get("data"),
+                        description=cond_data.get(
+                            "description"
+                        ),
+                    )
                 )
-                self.session.add(cond)
             for cond_data in path_data.get(
                 "segment_conditions", []
             ):
-                cond = SegmentCondition(
-                    path_id=path.id,
-                    kind=cond_data["kind"],
-                    start=cond_data["start"],
-                    end=cond_data["end"],
-                    data=cond_data.get("data"),
-                    description=cond_data.get(
-                        "description"
-                    ),
+                self.session.add(
+                    SegmentCondition(
+                        path_id=path.id,
+                        kind=cond_data["kind"],
+                        start=cond_data["start"],
+                        end=cond_data["end"],
+                        data=cond_data.get("data"),
+                        description=cond_data.get(
+                            "description"
+                        ),
+                    )
                 )
-                self.session.add(cond)
 
         for site_data in path_site_data:
             site = Site(
                 name=site_data["name"],
                 description=site_data.get("description"),
                 path_id=path_id_map[site_data["path_id"]],
-                start=site_data.get("start"),
-                end=site_data.get("end"),
+                position_along_path=site_data.get(
+                    "position_along_path"
+                ),
+                shelter=site_data.get("shelter", False),
+                insulation=site_data.get(
+                    "insulation", False
+                ),
+                ventilated=site_data.get(
+                    "ventilated", True
+                ),
             )
             self.session.add(site)
             self.session.flush()
             site_id_map[site_data["id"]] = site.id
 
-        for junction_data in sorted(
-            data.get("JUNCTIONS", []), key=lambda x: x["id"]
+        for fork_data in sorted(
+            data.get("FORKS", []), key=lambda x: x["id"]
         ):
-            junction = Junction(
-                path_a_id=path_id_map[
-                    junction_data["path_a_id"]
+            fork = Fork(
+                parent_path_id=path_id_map[
+                    fork_data["parent_path_id"]
                 ],
-                position_a_m=junction_data["position_a_m"],
-                path_b_id=path_id_map[
-                    junction_data["path_b_id"]
+                position_m=fork_data["position_m"],
+                child_path_id=path_id_map[
+                    fork_data["child_path_id"]
                 ],
-                position_b_m=junction_data["position_b_m"],
-                description=junction_data.get(
-                    "description"
-                ),
-                data=junction_data.get("data"),
+                description=fork_data.get("description"),
+                data=fork_data.get("data"),
             )
-            self.session.add(junction)
+            self.session.add(fork)
 
-    def import_world_from_file(self):
+    def import_world_from_file(self) -> None:
         self._import_data(
             {
                 "LOCALITIES": LOCALITIES,
                 "SITES": SITES,
                 "PATHS": PATHS,
-                "JUNCTIONS": JUNCTIONS,
+                "FORKS": FORKS,
             }
         )
 
-    def _to_python_text(self):
+    def _to_python_text(self) -> str:
         data = self._export_data()
         text = []
         text.append("# Auto-generated world export\n\n")
@@ -567,237 +707,3 @@ class LocationRepository:
             text.append(pprint.pformat(value, indent=4))
             text.append("\n\n")
         return "".join(text)
-
-    # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
-    # Player location
-    # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
-
-    def get_location(
-        self, player_id: int
-    ) -> PlayerLocation:
-        """The player's current location: the itinerary row with the
-        latest arrival_time. Raises (via .one()) if none exists -- every
-        player must go through initialize_location() first; a missing row
-        here means that never happened, and should surface as a bug, not
-        be handled quietly."""
-        return (
-            self.session.query(PlayerLocation)
-            .filter(PlayerLocation.player_id == player_id)
-            .order_by(PlayerLocation.arrival_time.desc())
-            .limit(1)
-            .one()
-        )
-
-    def initialize_location(
-        self,
-        player_id: int,
-        site_id: int,
-        arrival_time: int,
-    ) -> PlayerLocation:
-        """Create the player's very first itinerary row. Call once, at
-        character creation / game start. Does not check for an existing
-        row first -- calling this twice for the same player is a bug, and
-        should fail loudly rather than be silently absorbed.
-        """
-        site = self.session.get(Site, site_id)
-        if site is None or site.locality_id is None:
-            raise ValueError(
-                f"Site {site_id} is not locality-anchored; "
-                "a player must start in a locality"
-            )
-        location = PlayerLocation(
-            player_id=player_id,
-            location_kind="locality",
-            site_id=site_id,
-            locality_id=site.locality_id,
-            arrival_time=arrival_time,
-        )
-        self.session.add(location)
-        return location
-
-    def set_locality_site(
-        self,
-        player_id: int,
-        site_id: int,
-        arrival_time: int,
-    ) -> PlayerLocation:
-        """Log the player arriving at (or being moved directly to) a
-        locality-anchored Site. Always inserts a new itinerary row.
-        """
-        site = self.session.get(Site, site_id)
-        if site is None or site.locality_id is None:
-            raise ValueError(
-                f"Site {site_id} is not locality-anchored"
-            )
-        location = PlayerLocation(
-            player_id=player_id,
-            location_kind="locality",
-            site_id=site_id,
-            locality_id=site.locality_id,
-            arrival_time=arrival_time,
-        )
-        self.session.add(location)
-        return location
-
-    def set_path_site(
-        self,
-        player_id: int,
-        path_id: int,
-        path_position: int,
-        heading_to_site_id: int,
-        arrival_time: int,
-    ) -> PlayerLocation:
-        """Log the player entering, or continuing along, a Path at
-        `path_position`, heading toward `heading_to_site_id` (the locality
-        entry Site they're walking to -- either that path's
-        origin_entry_site_id or destination_entry_site_id). Always inserts
-        a new itinerary row. Used both to start a fresh journey and, from
-        advance_on_path, whenever travel crosses into a new tiled Site
-        stretch on the same path."""
-        path = self.session.get(Path, path_id)
-        site = find_site_at_position(path, path_position)
-        if site is None:
-            raise ValueError(
-                f"No Site covers position {path_position} on path {path_id}"
-            )
-        location = PlayerLocation(
-            player_id=player_id,
-            location_kind="path",
-            site_id=site.id,
-            path_id=path_id,
-            path_position=path_position,
-            heading_to_site_id=heading_to_site_id,
-            arrival_time=arrival_time,
-        )
-        self.session.add(location)
-        return location
-
-    def change_path(
-        self,
-        player_id: int,
-        new_path_id: int,
-        new_position: int,
-        heading_to_site_id: int,
-        arrival_time: int,
-    ) -> PlayerLocation:
-        """Mid-journey switch to a different Path -- e.g. at a fork --
-        without first returning to a locality. Structurally this is the
-        same insert as set_path_site; kept as its own explicitly named
-        method so call sites are unambiguous about intent, and so
-        fork-specific validation has an obvious home once your world
-        model represents path junctions. It doesn't yet: nothing here
-        checks that new_path_id is actually reachable from the player's
-        current position, only that they were on *some* path already.
-        """
-        current = self.get_location(player_id)
-        if current.location_kind != "path":
-            raise ValueError(
-                f"Player {player_id} is not currently on a path"
-            )
-        return self.set_path_site(
-            player_id,
-            new_path_id,
-            new_position,
-            heading_to_site_id,
-            arrival_time,
-        )
-
-    def advance_on_path(
-        self, player_id: int, delta: int, arrival_time: int
-    ) -> AdvanceResult:
-        """Move the player `delta` meters along their current heading.
-        `delta` may be negative (e.g. pushed back by a hazard); movement
-        is resolved relative to path start (position 0 = origin), not
-        relative to facing direction.
-
-        - Crossing either end of the path ends travel: logs a new
-            "locality" row via set_locality_site, using heading_to_site_id
-            directly as the arrival site -- no lookup needed, since it
-            already IS the target entry site. Any distance past the
-            endpoint is discarded.
-        - Crossing into a different tiled Site stretch mid-path (without
-            leaving the path) logs a new "path" row via set_path_site.
-        - Staying within the same Site stretch just updates path_position
-            on the current row in place -- no new itinerary row, since no
-            site change occurred.
-        """
-        location = self.get_location(player_id)
-        if location.location_kind != "path":
-            raise ValueError(
-                f"Player {player_id} is not currently on a path"
-            )
-
-        path = self.session.get(Path, location.path_id)
-        heading_forward = (
-            location.heading_to_site_id
-            == path.destination_entry_site_id
-        )
-        signed_delta = delta if heading_forward else -delta
-        new_position = location.path_position + signed_delta
-
-        if (
-            new_position >= path.length_m
-            or new_position <= 0
-        ):
-            new_row = self.set_locality_site(
-                player_id,
-                location.heading_to_site_id,
-                arrival_time,
-            )
-            return AdvanceResult(
-                location=new_row,
-                arrived_at=new_row.locality,
-            )
-
-        covering_site = find_site_at_position(
-            path, new_position
-        )
-        if covering_site is None:
-            raise ValueError(
-                f"No Site covers position {new_position} on path {path.id}"
-            )
-
-        if covering_site.id == location.site_id:
-            location.path_position = new_position
-            return AdvanceResult(
-                location=location, arrived_at=None
-            )
-
-        new_row = self.set_path_site(
-            player_id,
-            path.id,
-            new_position,
-            location.heading_to_site_id,
-            arrival_time,
-        )
-        return AdvanceResult(
-            location=new_row, arrived_at=None
-        )
-
-    def get_environment(
-        self, player_id: int
-    ) -> DwellingEnvironment:
-        """Ambient dwelling conditions -- always drawn from the player's
-        current site, unconditionally, whether they're stationary in a
-        locality or mid-transit along a path's tiled Site stretch.
-        """
-        location = self.get_location(player_id)
-        return resolve_dwelling_environment(location.site)
-
-    def get_travel_conditions(
-        self, player_id: int
-    ) -> TravelConditions:
-        """Active path obstacles/speed/required tasks. Only meaningful
-        during a path-traversal event -- call this from whatever handles
-        the act of moving (an advance step, a travel-hazard check), not as
-        part of a general environment query."""
-        location = self.get_location(player_id)
-        if location.location_kind != "path":
-            raise ValueError(
-                f"Player {player_id} is not currently traveling a path"
-            )
-        return resolve_travel_conditions(
-            location.path, location.path_position
-        )

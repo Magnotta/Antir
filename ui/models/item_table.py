@@ -3,15 +3,12 @@ from PyQt6.QtCore import (
     Qt,
     QModelIndex,
 )
-from PyQt6.QtGui import QBrush, QColor
 from db.models.item import Item
+from ui.style import INCOMPLETE_BG, INCOMPLETE_FG
 
 
 class ItemTableModel(QAbstractTableModel):
     HEADERS = ["ID", "Name", "Owner", "Container"]
-
-    INCOMPLETE_BG = QBrush(QColor("#ffd6d6"))  # light red
-    INCOMPLETE_FG = QBrush(QColor("#a40000"))  #
 
     def __init__(self, items: list[Item] = []):
         super().__init__()
@@ -46,7 +43,7 @@ class ItemTableModel(QAbstractTableModel):
         # ---- new: row tint ----
         if role == Qt.ItemDataRole.BackgroundRole:
             return (
-                self.INCOMPLETE_BG
+                INCOMPLETE_BG
                 if self._incomplete_reason(item)
                 else None
             )
@@ -54,7 +51,7 @@ class ItemTableModel(QAbstractTableModel):
         # ---- new: text color (optional, makes it pop more) ----
         if role == Qt.ItemDataRole.ForegroundRole:
             return (
-                self.INCOMPLETE_FG
+                INCOMPLETE_FG
                 if self._incomplete_reason(item)
                 else None
             )

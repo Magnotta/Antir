@@ -1,5 +1,5 @@
 from core.defs.player import INJURY_TYPES
-from db.models.player_body import BodyNode, EquipmentSlot
+from db.models.player_body import BodyNode
 from db.repository.player import PlayerRepository
 
 
@@ -30,32 +30,6 @@ class Anatomy:
     ):
         node = self.get_bodynode_by_name(node_str)
         self.repo.set_node_stat(node, stat, val, add)
-
-    def get_slot_by_id(self, slot_id):
-        return self.repo.get_slot_by_id(slot_id)
-
-    def get_slot_by_description(
-        self, body_name, slot_name
-    ) -> EquipmentSlot:
-        body = self.get_bodynode_by_name(body_name)
-        if not body:
-            raise ValueError(
-                f"Body part not found: {body_name}"
-            )
-        found_slot = False
-        for slot in body.slots:
-            if slot.slot_type == slot_name:
-                found_slot = True
-                if slot.item_id is not None:
-                    continue
-                return slot
-        if not found_slot:
-            raise ValueError(
-                f"Slot '{slot_name}' not found on body part '{body_name}'"
-            )
-        raise ValueError(
-            f"Slot '{slot_name}' is over-encumbered!"
-        )
 
     def get_head_health(self):
         raise NotImplementedError()

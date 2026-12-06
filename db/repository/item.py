@@ -54,13 +54,19 @@ class ItemRepository:
         for spec in mold.param_specs:
             if ITEM_PARAM_MODES[spec.param] != "manual":
                 continue
+            global_max = ITEM_PARAM_MAXES[spec.param]
+            effective_max = (
+                min(spec.cap, global_max)
+                if spec.cap > 0
+                else global_max
+            )
             params.append(
                 {
                     "param": spec.param,
                     "value": ITEM_PARAM_DEFAULTS[
                         spec.param
                     ]["base"],
-                    "max": ITEM_PARAM_MAXES[spec.param],
+                    "max": effective_max,
                 }
             )
         return params
@@ -151,10 +157,15 @@ class ItemRepository:
                 new_value = randint(
                     base - 3 * var // 4, base + var // 4
                 )
+            effective_value = (
+                min(spec.cap, new_value)
+                if spec.cap > 0
+                else new_value
+            )
             new_param = ItemParam(
                 item_id=item.id,
                 name=spec.param,
-                value=min(new_value, spec.cap),
+                value=effective_value,
             )
             item.param_list.append(new_param)
 

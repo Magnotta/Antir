@@ -253,7 +253,7 @@ PLAYERS_SCHEMA = {
 }
 
 
-SLOT_MAX_INDEX = {
+SLOT_CAPACITY = {
     "earring": 6,
     "hat": 1,
     "headband": 1,

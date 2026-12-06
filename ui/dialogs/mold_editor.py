@@ -93,6 +93,7 @@ class MoldEditor(QDialog):
         self.spec_table.setSelectionBehavior(
             QAbstractItemView.SelectionBehavior.SelectRows
         )
+        self.spec_table.verticalHeader().setVisible(False)
         self.spec_table.doubleClicked.connect(
             self.on_spec_double_clicked
         )
@@ -247,12 +248,6 @@ class MoldEditor(QDialog):
         """Reconcile the working copy back onto the original mold.
         The caller wraps this in a transaction — do NOT commit here.
         """
-        print(
-            f"[MoldEditor.apply] is_new={self.is_new} "
-            f"mold.name={self.mold.name!r} "
-            f"mold.id={self.mold.id!r} "
-            f"orig.id={getattr(self._original, 'id', None)!r}"
-        )
         if self.is_new:
             self.item_repo.session.add(self.mold)
             return

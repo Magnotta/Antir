@@ -8,10 +8,9 @@ from systems.command_service.commands import DecisonType
 from .tabs.home import HomeTab
 from .tabs.item import ItemTab
 from .tabs.player import PlayersTab
-from .tabs.loc import LocalityTab
+from .tabs.loc import LocationTab
 from .tabs.task import TaskTab
 from .dialogs.choice_answer import ChoiceDialog
-from .dialogs.task_spec_dialog import TaskSpecDialog
 from .widgets.summarizer_popup import SummarizerPopup
 
 
@@ -26,11 +25,10 @@ class Window(QMainWindow):
         self.home_tab = HomeTab(self.engine)
         self.item_tab = ItemTab(
             self.engine.state.item_repo,
-            self.engine.transaction,
             self,
         )
         self.player_tab = PlayersTab(engine.state.players)
-        self.loc_tab = LocalityTab(
+        self.loc_tab = LocationTab(
             self.engine.state.loc_repo, self.engine.state
         )
         self.task_tab = TaskTab(
@@ -66,7 +64,7 @@ class Window(QMainWindow):
             SignalType.weather, self.update_home_background
         )
         self.engine.signals.connect(
-            SignalType.new_task, self.create_task
+            SignalType.world_update, self.loc_tab.update
         )
         self.engine.signals.create_decision_path(
             DecisonType.slot_choice,
@@ -125,15 +123,6 @@ class Window(QMainWindow):
 
     def update_home_background(self):
         self.home_tab.update()
-
-    def create_task(self):
-        spec = TaskSpecDialog.get_task_spec(
-            item_repository=self.engine.state.item_repo,
-            participant_ids=[],
-            parent=self,
-        )
-        if spec is not None:
-            return
 
 
 def validate_body_parts(selected: list) -> tuple[bool, str]:

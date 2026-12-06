@@ -7,7 +7,7 @@ from sqlalchemy.orm import (
 from core.defs.player import (
     BASE_PLAYER_STATS,
     BASE_PLAYER_ATTRIBUTES,
-    SLOT_MAX_INDEX,
+    SLOT_CAPACITY,
     CHARACTER_STAT_BASE_THRESHOLDS,
 )
 from core.defs.game_state import StateProperties
@@ -54,7 +54,7 @@ def create_body_node_recursive(
     session.add(node)
     session.flush()
     for slot_type in schema.get("slots", []):
-        for idx in range(SLOT_MAX_INDEX[slot_type]):
+        for idx in range(SLOT_CAPACITY[slot_type]):
             slot = body.EquipmentSlot(
                 body_node_id=node.id,
                 slot_type=slot_type,
@@ -214,5 +214,5 @@ def init_db() -> Session:
     init_globals(session)
     init_player_recs(session)
     init_stat_thresholds(session)
-    init_world(session)
+    # init_world(session)
     return session

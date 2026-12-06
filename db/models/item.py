@@ -10,8 +10,15 @@ from sqlalchemy import (
     JSON,
     ForeignKey,
     UniqueConstraint,
+    CheckConstraint,
 )
 from db.models.base import Base
+from db.models.location import Site
+from systems.item_service.classes import LocationKind
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from db.models.player_body import ItemSlotOccupancy
 
 
 class ItemParam(Base):
@@ -36,6 +43,14 @@ class ItemParam(Base):
 
 class Item(Base):
     __tablename__ = "items"
+    __table_args__ = (
+        CheckConstraint(
+            "(location_kind = 'site' AND site_id IS NOT NULL AND container_item_id IS NULL) OR "
+            "(location_kind = 'container' AND container_item_id IS NOT NULL AND site_id IS NULL) OR "
+            "(location_kind IN ('equipped', 'void') AND site_id IS NULL AND container_item_id IS NULL)",
+            name="ck_item_single_location",
+        ),
+    )
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True
     )
@@ -52,24 +67,41 @@ class Item(Base):
     description: Mapped[str | None] = mapped_column(
         String, nullable=True
     )
+    location_kind: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        default=LocationKind.VOID.value,
+    )
+    site_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sites.id"), nullable=True, index=True
+    )
+    container_item_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("items.id"),
+        nullable=True,
+        index=True,
+    )
     destroyed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
+    )
+    notes: Mapped[str] = mapped_column(String)
+    site: Mapped["Site | None"] = relationship()
+    container_item: Mapped["Item | None"] = relationship(
+        back_populates="contained_items", remote_side=[id]
     )
     param_list: Mapped[list[ItemParam]] = relationship(
         cascade="all, delete-orphan",
         back_populates="item",
     )
-    container_item_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("items.id"), nullable=True
-    )
-    container_item: Mapped["Item | None"] = relationship(
-        back_populates="contained_items", remote_side=[id]
-    )
     contained_items: Mapped[list["Item"]] = relationship(
         back_populates="container_item"
     )
-    mold: Mapped["Mold"] = relationship(
-        back_populates="spawned_items"
+    mold: Mapped["Mold"] = relationship()
+    slot_occupancies: Mapped[list["ItemSlotOccupancy"]] = (
+        relationship(
+            back_populates="item",
+            cascade="all, delete-orphan",
+        )
     )
 
     def __repr__(self):
@@ -148,9 +180,8 @@ class Mold(Base):
         JSON
     )
     tool_name: Mapped[str | None] = mapped_column(String)
-    param_specs: Mapped[list[ParamSpec]] = relationship(
-        back_populates="mold", cascade="all, delete-orphan"
-    )
-    spawned_items: Mapped[list[Item]] = relationship(
-        back_populates="mold", cascade="all, delete-orphan"
-    )
+    param_specs: Mapped[list[ParamSpec]] = relationship()
+
+    @property
+    def is_container(self) -> bool:
+        return "co" in self.tags.split(",")

@@ -62,6 +62,7 @@ class TaskTab(QWidget):
         self.task_table.setSelectionMode(
             QTableView.SelectionMode.SingleSelection
         )
+        self.task_table.verticalHeader().setVisible(False)
         self.task_table.selectionModel().selectionChanged.connect(
             self.on_task_selected
         )

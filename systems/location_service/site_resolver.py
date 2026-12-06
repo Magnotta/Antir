@@ -26,7 +26,7 @@ from db.models.location import (
     SegmentCondition,
     Site,
 )
-from .defs import PATH_SITE_LENGTH
+from .classes import PATH_SITE_LENGTH
 
 
 # ---------------------------------------------------------------------------

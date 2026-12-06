@@ -2,6 +2,13 @@ from dataclasses import dataclass
 from enum import Enum
 
 
+class LocationKind(str, Enum):
+    SITE = "site"
+    CONTAINER = "container"
+    EQUIPPED = "equipped"
+    VOID = "void"
+
+
 class ItemParamName(str, Enum):
     DURABILITY = "durability"
     QUALITY = "quality"

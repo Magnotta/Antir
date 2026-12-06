@@ -123,7 +123,15 @@ def export_world(engine: EngineProtocol, message="none"):
 
 
 def import_world(engine: EngineProtocol, message="none"):
-    engine.state.loc_repo.import_world_from_file()
+    try:
+        with engine.transaction():
+            engine.state.loc_repo.import_world_from_file()
+    except Exception as e:
+        raise e
+    engine.signals.store(
+        [Signal(SignalType.world_update, {})]
+    )
+    engine.signals.notify()
 
 
 def break_bone(
@@ -178,11 +186,6 @@ def wake_up(engine: EngineProtocol, target, message="none"):
         ),
         "command",
     )
-
-
-def new_task(engine: EngineProtocol, message="none"):
-    engine.signals.store([Signal(SignalType.new_task, {})])
-    engine.signals.notify()
 
 
 COMMANDS = {
@@ -241,12 +244,5 @@ COMMANDS = {
         arg_types=[],
         description="wake up",
         handler=wake_up,
-    ),
-    "task": CommandSpec(
-        key="task",
-        target_type=None,
-        arg_types=[],
-        description="start new task",
-        handler=new_task,
     ),
 }
