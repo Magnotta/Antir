@@ -34,6 +34,7 @@ class Window(QMainWindow):
         self.task_tab = TaskTab(
             self.engine.state.task_repo,
             self.engine.state.item_repo,
+            self.engine.state.loc_repo,
         )
         self.tabs.addTab(self.home_tab, "Home")
         self.tabs.addTab(self.item_tab, "Items")

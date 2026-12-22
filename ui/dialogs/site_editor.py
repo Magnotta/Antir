@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from db.models.location import Locality, Path, Site
+from db.repository.location import LocationRepository
 
 
 class SiteEditorDialog(QDialog):
@@ -30,7 +31,7 @@ class SiteEditorDialog(QDialog):
 
     def __init__(
         self,
-        repo,
+        repo: LocationRepository,
         locality: Locality = None,
         path: Path = None,
         site: Site = None,

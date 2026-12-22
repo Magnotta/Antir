@@ -87,7 +87,6 @@ class Path(Base):
         Integer, nullable=False
     )
     description: Mapped[str | None] = mapped_column(String)
-    data: Mapped[dict | None] = mapped_column(JSON)
 
     point_conditions: Mapped[list["PointCondition"]] = (
         relationship(
@@ -229,8 +228,6 @@ class Locality(Base):
         String, unique=True, nullable=False
     )
     description: Mapped[str | None] = mapped_column(String)
-    data: Mapped[dict | None] = mapped_column(JSON)
-
     sites: Mapped[list[Site]] = relationship(
         back_populates="locality",
         foreign_keys=[Site.locality_id],

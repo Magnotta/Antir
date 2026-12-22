@@ -9,6 +9,7 @@ from db.models.item import (
     Item,
     ItemParam,
 )
+from db.models.player_body import ItemSlotOccupancy
 from systems.item_service.item import (
     TAG_TO_PARAMS,
     ITEM_PARAM_MAXES,
@@ -82,6 +83,13 @@ class ItemRepository:
                 Mold.param_specs
             ),
             selectinload(Item.param_list),
+            # Eager-load so the "Location" column in the item table
+            # renders without N+1 lazy-load queries.
+            joinedload(Item.site),
+            joinedload(Item.container_item),
+            selectinload(Item.slot_occupancies).joinedload(
+                ItemSlotOccupancy.body_node
+            ),
         )
         if search:
             stmt = stmt.where(
@@ -262,7 +270,7 @@ class ItemRepository:
         item: Item,
         *,
         name: str,
-        description: str | None,
+        notes: str | None,
         param_values: dict[str, int],
     ) -> list[str]:
         """Validate and stage an item edit.
@@ -278,7 +286,7 @@ class ItemRepository:
         if errors:
             return errors
         item.name = name
-        item.description = description
+        item.notes = notes
         for param_name, value in param_values.items():
             item._set_param(param_name, value)
         return []

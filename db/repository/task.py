@@ -40,7 +40,6 @@ class TaskRepository:
         self, task: Task, status: TaskStatus
     ) -> None:
         task.status = status.value
-        self.session.commit()
 
     def get_problem_firings(
         self, task_id

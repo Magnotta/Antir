@@ -452,7 +452,6 @@ class LocationRepository:
                     "id": loc.id,
                     "name": loc.name,
                     "description": loc.description,
-                    "data": loc.data,
                 }
             )
 
@@ -500,7 +499,6 @@ class LocationRepository:
                     "destination_site_id": path.destination_site_id,
                     "length_m": path.length_m,
                     "description": path.description,
-                    "data": path.data,
                     "point_conditions": point_conditions,
                     "segment_conditions": segment_conditions,
                 }
@@ -514,7 +512,6 @@ class LocationRepository:
                     "position_m": fork.position_m,
                     "child_path_id": fork.child_path_id,
                     "description": fork.description,
-                    "data": fork.data,
                 }
             )
 
@@ -560,7 +557,6 @@ class LocationRepository:
             locality = Locality(
                 name=loc_data["name"],
                 description=loc_data.get("description"),
-                data=loc_data.get("data"),
             )
             self.session.add(locality)
             self.session.flush()
@@ -587,7 +583,12 @@ class LocationRepository:
                 locality_id=locality_id_map[
                     site_data["locality_id"]
                 ],
-                shelter=site_data.get("shelter", False),
+                rain_shelter=site_data.get(
+                    "rain_shelter", False
+                ),
+                sun_shelter=site_data.get(
+                    "sun_shelter", False
+                ),
                 insulation=site_data.get(
                     "insulation", False
                 ),
@@ -616,7 +617,6 @@ class LocationRepository:
                 ],
                 length_m=path_data.get("length_m"),
                 description=path_data.get("description"),
-                data=path_data.get("data"),
             )
             self.session.add(path)
             self.session.flush()
@@ -684,7 +684,6 @@ class LocationRepository:
                     fork_data["child_path_id"]
                 ],
                 description=fork_data.get("description"),
-                data=fork_data.get("data"),
             )
             self.session.add(fork)
 

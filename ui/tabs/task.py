@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -12,9 +13,16 @@ from PyQt6.QtCore import QModelIndex
 from db.models.task import Task
 from db.repository.task import TaskRepository
 from db.repository.item import ItemRepository
+from db.repository.location import LocationRepository
 from systems.task_service.classes import TaskStatus
-from ..models.task_table import TaskTableModel
-from ..widgets.task_info_panel import TaskInfoPanel
+from ui.models.task_table import TaskTableModel
+from ui.widgets.task_info_panel import TaskInfoPanel
+from ui.dialogs.new_task import NewTaskDialog
+from ui.dialogs.assign_participant import (
+    AssignParticipantDialog,
+)
+
+# from ..dialogs.remove_participant import RemoveParticipantDialog
 
 
 class TaskTab(QWidget):
@@ -22,11 +30,13 @@ class TaskTab(QWidget):
         self,
         task_repo: TaskRepository,
         item_repo: ItemRepository,
+        loc_repo: LocationRepository,
         parent=None,
     ):
         super().__init__(parent)
         self.task_repo = task_repo
         self.item_repo = item_repo
+        self.loc_repo = loc_repo
 
         self.search_task = QLineEdit()
         self.search_task.setPlaceholderText("Search tasks…")
@@ -116,6 +126,15 @@ class TaskTab(QWidget):
 
         self.refresh_tasks()
 
+    @contextmanager
+    def transaction(self):
+        try:
+            yield
+            self.task_repo.session.commit()
+        except Exception:
+            self.task_repo.session.rollback()
+            raise
+
     # --- Refresh / selection ---------------------------------------------
 
     def refresh_tasks(self, search: str | None = None):
@@ -163,43 +182,51 @@ class TaskTab(QWidget):
     # --- Actions ---------------------------------------------------------
 
     def new_task(self):
-        from ui.dialogs.new_task import NewTaskDialog
-
-        task = NewTaskDialog.get_task(
+        dlg = NewTaskDialog(
+            self.task_repo,
             self.item_repo,
-            participant_ids=[],  # TODO: pass current player id for solo tasks
+            self.loc_repo,
+            participant_ids=[],
             parent=self,
         )
-        if task is not None:
-            self.task_repo.create_new_task(task)
-            self.refresh_tasks()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_tasks()
 
     def assign_participant(self):
         task = self._get_selected_task()
         if not task:
             return
-        from ui.dialogs.assign_participant import (
-            AssignParticipantDialog,
-        )
 
-        participant = (
-            AssignParticipantDialog.get_participant(
-                self.item_repo,
-                player_fetch_fn=getattr(
-                    self, "player_fetch_fn", None
-                ),
-                parent=self,
-            )
+        dlg = AssignParticipantDialog(
+            self.task_repo,
+            self.item_repo,
+            task,
+            player_fetch_fn=getattr(
+                self, "player_fetch_fn", None
+            ),
+            parent=self,
         )
-        if participant is not None:
-            task.participants.append(participant)
-            self.refresh_tasks()
+        if not dlg.exec():
+            return
+        try:
+            with self.transaction():
+                dlg.apply()
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
+        self.refresh_tasks()
 
     def remove_participant(self):
         task = self._get_selected_task()
         if not task:
             return
-        # from ..dialogs.remove_participant import RemoveParticipantDialog
         # dlg = RemoveParticipantDialog(task, self.task_repo, parent=self)
         # if dlg.exec():
         #     self.refresh_tasks()
@@ -215,9 +242,14 @@ class TaskTab(QWidget):
                 "Only running tasks can be paused.",
             )
             return
-        self.task_repo.set_task_status(
-            task, TaskStatus.PAUSED
-        )
+        try:
+            with self.transaction():
+                self.task_repo.set_task_status(
+                    task, TaskStatus.PAUSED
+                )
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
         self.refresh_tasks()
 
     def resume_task(self):
@@ -231,7 +263,12 @@ class TaskTab(QWidget):
                 "Only paused tasks can be resumed.",
             )
             return
-        self.task_repo.set_task_status(
-            task, TaskStatus.RUNNING
-        )
+        try:
+            with self.transaction():
+                self.task_repo.set_task_status(
+                    task, TaskStatus.RUNNING
+                )
+        except Exception as e:
+            QMessageBox.critical(self, "Error", str(e))
+            return
         self.refresh_tasks()

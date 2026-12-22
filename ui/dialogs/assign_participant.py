@@ -24,7 +24,9 @@ from PyQt6.QtWidgets import (
     QGroupBox,
 )
 
-from db.models.task import Participant
+from db.models.task import Participant, Task
+from db.repository.task import TaskRepository
+from db.repository.item import ItemRepository
 from ui.widgets.searchable_record_picker import (
     SearchableRecordPicker,
 )
@@ -33,7 +35,9 @@ from ui.widgets.searchable_record_picker import (
 class AssignParticipantDialog(QDialog):
     def __init__(
         self,
-        item_repository,
+        task_repo: TaskRepository,
+        item_repo: ItemRepository,
+        task: Task,
         player_fetch_fn=None,
         parent=None,
     ):
@@ -45,7 +49,9 @@ class AssignParticipantDialog(QDialog):
         """
         super().__init__(parent)
         self.setWindowTitle("Assign Participant")
-        self.item_repository = item_repository
+        self.task_repo = task_repo
+        self.item_repo = item_repo
+        self.task = task
         self._player_fetch_fn = player_fetch_fn
         self._current_owner_id: int | None = None
         self._selected_tools: list = []  # list[Item]
@@ -170,12 +176,24 @@ class AssignParticipantDialog(QDialog):
             and self.player_radio.isChecked()
         )
 
+    def _player_already_assigned(
+        self, player_id: int
+    ) -> bool:
+        """True if any existing participant on this task is this player."""
+        for existing in self.task.participants or []:
+            if (
+                existing.kind == "player"
+                and existing.player_id == player_id
+            ):
+                return True
+        return False
+
     # --- Tool search / list -------------------------------------------
 
     def _fetch_tools(self, search):
         if self._current_owner_id is None:
             return []
-        return self.item_repository.get_owned_tools(
+        return self.item_repo.get_owned_tools(
             self._current_owner_id, search=search
         )
 
@@ -227,6 +245,16 @@ class AssignParticipantDialog(QDialog):
                 "Select a player to assign.",
             )
             return
+        if self._player_already_assigned(
+            self._current_owner_id
+        ):
+            QMessageBox.warning(
+                self,
+                "Participant already assigned",
+                f"Player #{self._current_owner_id} is already "
+                "assigned to this task.",
+            )
+            return
         self.accept()
 
     def build_participant(self) -> Participant:
@@ -239,14 +267,8 @@ class AssignParticipantDialog(QDialog):
             ],
         )
 
-    @classmethod
-    def get_participant(
-        cls,
-        item_repository,
-        player_fetch_fn=None,
-        parent=None,
-    ) -> Participant | None:
-        dlg = cls(item_repository, player_fetch_fn, parent)
-        if dlg.exec():
-            return dlg.build_participant()
-        return None
+    def apply(self) -> Participant:
+        """Persist the participant on the task. Call inside a transaction."""
+        participant = self.build_participant()
+        self.task.participants.append(participant)
+        return participant

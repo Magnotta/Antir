@@ -7,10 +7,13 @@ from PyQt6.QtWidgets import (
 )
 
 
+from db.models.item import Item
+
+
 class InventoryTableModel(QAbstractTableModel):
     HEADERS = ["ID", "Name", "Type", "Location"]
 
-    def __init__(self, items):
+    def __init__(self, items: list[Item]):
         super().__init__()
         self.items = items
 
@@ -48,9 +51,9 @@ class InventoryTableModel(QAbstractTableModel):
         if col == 2:
             return self._location_text(item)
         if col == 3:
-            return item.description
+            return item.notes
 
-    def _location_text(self, item):
+    def _location_text(self, item: Item):
         if item.container_item_id:
             return "Container"
         return "Loose"

@@ -45,10 +45,10 @@ class ItemEditorDialog(QDialog):
             self.inputs[param.name] = spin
             form.addRow(param.name, spin)
 
-        self.desc_edit = QTextEdit()
-        self.desc_edit.setFixedHeight(80)
-        self.desc_edit.setText(self.item.description or "")
-        form.addRow("Description", self.desc_edit)
+        self.notes_edit = QTextEdit()
+        self.notes_edit.setFixedHeight(80)
+        self.notes_edit.setText(self.item.notes or "")
+        form.addRow("Notes", self.notes_edit)
         layout.addLayout(form)
 
         btns = QHBoxLayout()
@@ -74,8 +74,9 @@ class ItemEditorDialog(QDialog):
     def _read_values(self) -> dict:
         return {
             "name": self.name_edit.text().strip(),
-            "description": (
-                self.desc_edit.toPlainText().strip() or None
+            "notes": (
+                self.notes_edit.toPlainText().strip()
+                or None
             ),
             "param_values": {
                 name: widget.value()

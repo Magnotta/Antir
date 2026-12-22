@@ -57,7 +57,7 @@ class TaskInfoPanel(QWidget):
         self._kv(sec, "ID", task.id)
         self._kv(sec, "Status", task.status)
         self._kv(sec, "Preset", task.task_preset_key)
-        self._kv(sec, "Location", task.location)
+        self._kv(sec, "Location", task.site_id)
 
         if task.workstation_id is not None:
             self._kv(

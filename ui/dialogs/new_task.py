@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QScrollArea,
     QWidget,
+    QPushButton,
     QFormLayout,
     QCheckBox,
     QSpinBox,
@@ -31,6 +32,8 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QMessageBox,
     QHeaderView,
+    QListWidget,
+    QListWidgetItem,
 )
 from PyQt6.QtCore import Qt
 
@@ -45,6 +48,10 @@ from systems.task_service.task_preset_repository import (
     add_preset,
 )
 from db.models.task import Task, Participant
+from db.models.item import Item
+from db.repository.location import LocationRepository
+from db.repository.item import ItemRepository
+from db.repository.task import TaskRepository
 from ui.dialogs.task_preset_editor import (
     CreateTaskPresetDialog,
 )
@@ -57,22 +64,33 @@ from ui.widgets.searchable_record_picker import (
 from ui.widgets.tool_assignment_widget import (
     ToolAssignmentWidget,
 )
+from ui.widgets.site_picker import SitePicker
+from ui.dialogs.item_picker import ItemPickerDialog
 
 
 def _mold_label(mold) -> str:
     return mold.name
 
 
+class _NoWheelSpinBox(QSpinBox):
+    def wheelEvent(self, event):
+        event.ignore()
+
+
 class NewTaskDialog(QDialog):
     def __init__(
         self,
-        item_repository,
+        task_repo: TaskRepository,
+        item_repo: ItemRepository,
+        loc_repo: LocationRepository,
         participant_ids: list[int] | None = None,
         parent=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Create Task")
-        self._item_repository = item_repository
+        self.task_repo = task_repo
+        self.item_repository = item_repo
+        self.loc_repo = loc_repo
         self._participant_ids = list(participant_ids or [])
         self._selected_preset: TaskPreset | None = None
         self._preset_technicalities: dict[
@@ -99,6 +117,7 @@ class NewTaskDialog(QDialog):
         # --- Right: everything else ---------------------------------
         right_scroll = QScrollArea()
         right_scroll.setWidgetResizable(True)
+        self.right_scroll = right_scroll
         self.right = QWidget()
         self.right.setEnabled(
             False
@@ -151,20 +170,17 @@ class NewTaskDialog(QDialog):
         # --- Editable Task fields ------------------------------------
         form.addRow(QLabel("<b>Task</b>"))
 
-        self.location_spin = QSpinBox()
-        self.location_spin.setRange(0, 1_000_000)
-        form.addRow(
-            "Location (site id)", self.location_spin
-        )
+        self.site_picker = SitePicker(self.loc_repo)
+        form.addRow("Location (site)", self.site_picker)
 
-        self.total_workload_spin = QSpinBox()
+        self.total_workload_spin = _NoWheelSpinBox()
         self.total_workload_spin.setRange(1, 1_000_000)
         self.total_workload_spin.setValue(100)
         form.addRow(
             "Total workload", self.total_workload_spin
         )
 
-        self.starting_quality_spin = QSpinBox()
+        self.starting_quality_spin = _NoWheelSpinBox()
         self.starting_quality_spin.setRange(0, 1000)
         self.starting_quality_spin.setValue(100)
         form.addRow(
@@ -174,7 +190,7 @@ class NewTaskDialog(QDialog):
         self.workstation_check = QCheckBox(
             "Requires workstation"
         )
-        self.workstation_spin = QSpinBox()
+        self.workstation_spin = _NoWheelSpinBox()
         self.workstation_spin.setMaximum(1_000_000)
         self.workstation_spin.setEnabled(False)
         self.workstation_check.toggled.connect(
@@ -208,10 +224,41 @@ class NewTaskDialog(QDialog):
         self.technicalities_table.setMaximumHeight(120)
         form.addRow(self.technicalities_table)
 
-        # --- Output --------------------------------------------------
+        # --- Material and output --------------------------------------------------
+        self._material_items: list[Item] = (
+            []
+        )  # list[Item], in pick order
+
+        form.addRow(QLabel("<b>Material Items</b>"))
+        self.material_list = QListWidget()
+        self.material_list.setMaximumHeight(100)
+        self.material_list.itemSelectionChanged.connect(
+            self._update_material_buttons
+        )
+        form.addRow("Materials", self.material_list)
+
+        material_btns = QHBoxLayout()
+        self.add_material_btn = QPushButton(
+            "Add material item…"
+        )
+        self.add_material_btn.clicked.connect(
+            self._add_material_item
+        )
+        self.remove_material_btn = QPushButton(
+            "Remove selected"
+        )
+        self.remove_material_btn.clicked.connect(
+            self._remove_material_item
+        )
+        self.remove_material_btn.setEnabled(False)
+        material_btns.addWidget(self.add_material_btn)
+        material_btns.addWidget(self.remove_material_btn)
+        material_btns.addStretch()
+        form.addRow(material_btns)
+
         form.addRow(QLabel("<b>Output</b>"))
         self.mold_picker = SearchableRecordPicker(
-            fetch_fn=lambda text: item_repository.get_all_molds(
+            fetch_fn=lambda text: item_repo.get_all_molds(
                 search=text
             ),
             label_fn=_mold_label,
@@ -228,7 +275,7 @@ class NewTaskDialog(QDialog):
         if self._participant_ids:
             for participant_id in self._participant_ids:
                 widget = ToolAssignmentWidget(
-                    participant_id, item_repository
+                    participant_id, item_repo
                 )
                 self._participant_widgets.append(widget)
                 self._participants_tabs.addTab(
@@ -261,6 +308,71 @@ class NewTaskDialog(QDialog):
         if initial is not None:
             self._on_preset_selected(initial)
 
+    # --- Material item list ------------------------------------------
+
+    def _add_material_item(self):
+        """Open the item picker once and append the chosen Item."""
+        item = ItemPickerDialog.get_item(
+            self.item_repository, "mt", self
+        )
+        if item is None:
+            return
+        if any(
+            existing.id == item.id
+            for existing in self._material_items
+        ):
+            QMessageBox.information(
+                self,
+                "Already added",
+                "That item is already in the material list.",
+            )
+            return
+        self._material_items.append(item)
+        self._refresh_material_list(
+            select_row=len(self._material_items) - 1
+        )
+
+    def _remove_material_item(self):
+        """Remove the currently selected row from the material list."""
+        row = self.material_list.currentRow()
+        if row < 0 or row >= len(self._material_items):
+            return
+        del self._material_items[row]
+        # After deletion, keep a sensible selection (next row, or last).
+        new_row = min(row, len(self._material_items) - 1)
+        self._refresh_material_list(select_row=new_row)
+
+    def _refresh_material_list(
+        self, select_row: int | None = None
+    ):
+        """Re-render the list widget from self._material_items."""
+        self.material_list.blockSignals(True)
+        self.material_list.clear()
+        for item in self._material_items:
+            self.material_list.addItem(
+                QListWidgetItem(f"[{item.id}] {item.name}")
+            )
+        self.material_list.blockSignals(False)
+        if (
+            select_row is not None
+            and 0 <= select_row < self.material_list.count()
+        ):
+            self.material_list.setCurrentRow(select_row)
+        self._update_material_buttons()
+
+    def _update_material_buttons(self):
+        self.remove_material_btn.setEnabled(
+            self.material_list.currentRow() >= 0
+        )
+
+    def _pick_material_item(self):
+        item = ItemPickerDialog.get_item(
+            self.item_repository, "mt", self
+        )
+        if item is not None:
+            self._selected_material_item = item
+            # update a label / button text etc.
+
     # --- Preset handling ---------------------------------------------
 
     def _on_accept(self):
@@ -269,6 +381,13 @@ class NewTaskDialog(QDialog):
                 self,
                 "Task preset required",
                 "Select a task preset before creating a task.",
+            )
+            return
+        if self.site_picker.selected_site_id() is None:
+            QMessageBox.warning(
+                self,
+                "Location required",
+                "Select a site before creating a task.",
             )
             return
         self.accept()
@@ -362,7 +481,7 @@ class NewTaskDialog(QDialog):
         return Task(
             participants=self._build_participants(),
             aspects=AspectVector.ones().to_json(),
-            location=self.location_spin.value(),
+            site_id=self.site_picker.selected_site_id(),
             status=TaskStatus.PENDING.value,
             task_preset_key=preset.name,
             workstation_id=(
@@ -370,7 +489,9 @@ class NewTaskDialog(QDialog):
                 if self.workstation_check.isChecked()
                 else None
             ),
-            task_material=[],  # no collection UI yet; ints when added
+            task_material=[
+                item.id for item in self._material_items
+            ],
             output_mold_id=(
                 mold.id if mold is not None else None
             ),
@@ -397,15 +518,8 @@ class NewTaskDialog(QDialog):
             )
         return participants
 
-    @classmethod
-    def get_task(
-        cls,
-        item_repository,
-        participant_ids: list[int] | None = None,
-        parent=None,
-    ) -> Task | None:
-        """Open the dialog; return an unpersisted Task or None on cancel."""
-        dlg = cls(item_repository, participant_ids, parent)
-        if dlg.exec():
-            return dlg.build_task()
-        return None
+    def apply(self) -> Task:
+        """Persist the new task. Call inside a transaction."""
+        task = self.build_task()
+        self.task_repo.create_new_task(task)
+        return task

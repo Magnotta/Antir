@@ -64,9 +64,6 @@ class Item(Base):
     owner_id: Mapped[int] = mapped_column(
         Integer, nullable=False
     )
-    description: Mapped[str | None] = mapped_column(
-        String, nullable=True
-    )
     location_kind: Mapped[str] = mapped_column(
         String,
         nullable=False,
@@ -84,7 +81,7 @@ class Item(Base):
     destroyed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
-    notes: Mapped[str] = mapped_column(String)
+    notes: Mapped[str | None] = mapped_column(String)
     site: Mapped["Site | None"] = relationship()
     container_item: Mapped["Item | None"] = relationship(
         back_populates="contained_items", remote_side=[id]
@@ -180,7 +177,10 @@ class Mold(Base):
         JSON
     )
     tool_name: Mapped[str | None] = mapped_column(String)
-    param_specs: Mapped[list[ParamSpec]] = relationship()
+    param_specs: Mapped[list[ParamSpec]] = relationship(
+        back_populates="mold",
+        cascade="all, delete-orphan",
+    )
 
     @property
     def is_container(self) -> bool:

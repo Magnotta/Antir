@@ -315,7 +315,8 @@ class PathlineWidget(QWidget):
         if self.reverse:
             self.header_label.setText(
                 f"Path {self.path.id}: {dest_name} → {origin_name} "
-                f"(reversed — viewed from destination)"
+                f"(reversed)\n"
+                f"Total distance {self.path.length_m}"
             )
         else:
             self.header_label.setText(

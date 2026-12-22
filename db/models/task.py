@@ -85,7 +85,7 @@ class Task(Base):
         default=dict,
         nullable=False,
     )
-    location: Mapped[int] = mapped_column(
+    site_id: Mapped[int] = mapped_column(
         ForeignKey("sites.id"), nullable=False
     )
     status: Mapped[str] = mapped_column(

@@ -45,7 +45,7 @@ class TaskTableModel(QAbstractTableModel):
         if col == 4:
             return f"{task.workload_done}/{task.workload_total}"
         if col == 5:
-            return str(task.location)
+            return str(task.site_id)
         return None
 
     def headerData(

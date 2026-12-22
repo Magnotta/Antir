@@ -86,5 +86,14 @@ class SearchableRecordPicker(QWidget):
     def selected(self):
         return self._selected
 
+    def clear_selection(self):
+        """Clear the current selection and current item without emitting
+        record_selected."""
+        self._selected = None
+        self.list_widget.blockSignals(True)
+        self.list_widget.setCurrentItem(None)
+        self.list_widget.clearSelection()
+        self.list_widget.blockSignals(False)
+
     def refresh(self):
         self._run_search()
